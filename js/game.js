@@ -20,7 +20,9 @@ const BLUE = 0x0088ff, TILT = new T.Quaternion().setFromAxisAngle(V(1, 0, 0), .6
 /* ---------- мир: каждый мотор строится один раз, когда его впервые показали ---------- */
 const stage = new Stage($('c')), M = stage.M, worlds = new Map(), mats = {}; stage.engine.name = 'stand';
 let E, L, P, sim, engine, COUNT, W = WORDS, EM = M;                                      // текущий мотор, его уровень, детали, кинематика, группа и число деталей
-const purse = new Purse(CFG.engines, store); if (CFG.open) for (const e of CFG.engines) purse.own.add(e.id);      // open: на полке всё открыто, монетки не нужны
+const purse = new Purse(CFG.engines, store); if (CFG.open) for (const e of CFG.engines) purse.own.add(e.id);      // open: монетки не нужны, открыто столько первых вещей, дальше — по цепочке
+// Какую вещь надо собрать, чтобы открылась эта: предыдущую на полке. null — уже открыта
+const before = e => { const i = CFG.engines.indexOf(e), b = CFG.engines[i - 1]; return CFG.open && i >= CFG.open && !purse.built.has(e.id) && !purse.built.has(b.id) ? b : null; };
 wanted('wrong bell steel iron brass wood rail tight creak ring coin lid mesh tooth'.split(' '));
 
 /* Путь детали к месту: прямая от ins или ломаная via — [сдвиг x, y, z и поворот x, y, z в радианах], от дальней точки к ближней.
@@ -425,8 +427,10 @@ function toRun(r) {
     if (c.set) { Object.assign(n, { type: 'range', min: c.min, max: c.max, step: c.step, value: c.value }); n.addEventListener('input', () => { c.set(sim, +n.value); fill(n); }); c.set(sim, c.value); fill(n); return [l, n]; }
     l.className = 'line'; n.type = 'checkbox'; n.setAttribute('switch', ''); n.setAttribute('role', 'switch'); n.addEventListener('change', () => { if (c.flip) c.flip(sim, n.checked); else S.xrayGoal = n.checked ? 1 : 0; }); if (c.get) l.sync = () => { const v = !!c.get(sim); if (n.checked !== v) n.checked = v; }; l.append(n); return [l]; }));
   $('earn').textContent = purse.rate && E.rate ? `Earns ${plural(E.rate, 'coin', 'coins')} per minute, even when the game is closed` : E.note || ''; $('earn').hidden = !$('earn').textContent; $('earn').classList.toggle('two', !!(sim.touch && sim.lesson));      // место на две строки сразу: иначе панель дышит и модель уезжает из-под пальца
+  const nx = CFG.engines[CFG.engines.indexOf(E) + 1]; after = CFG.open && r && nx && !purse.built.has(nx.id) ? nx.id : undefined; $('home').textContent = after ? `Next: ${nx.name}` : 'All Models';      // только что собрали — зовём к следующей
   $('home').hidden = CFG.engines.length < 2; sim.enter?.(); readout(true); screen('run'); look(L.play || L.overview); panel.show();
 }
+let after;      // куда ведёт кнопка под моделью
 // Показания вещи и строка-подсказка под ними; меняются только вместе с содержимым
 let shown = '';
 function readout(now) {
@@ -468,22 +472,23 @@ function toTitle(id) {
 }
 // Одна строка под названием говорит, что с мотором и чего ждать
 function drawTitle() {
-  const own = purse.own.has(E.id), built = purse.built.has(E.id), n = shelf.get('cur')?.done?.length || 0, nx = purse.next, go = $('play'), alt = $('fresh');
-  const text = built ? purse.ready ? `Enough coins for the ${nx.name}` : nx && E.rate ? `Earns ${plural(E.rate, 'coin', 'coins')} per minute` : L.idle || (purse.built.size < CFG.engines.length ? 'Built and running' : 'All engines are built')
+  const own = purse.own.has(E.id), built = purse.built.has(E.id), n = shelf.get('cur')?.done?.length || 0, nx = purse.next, go = $('play'), alt = $('fresh'), need = before(E);
+  const text = need ? `${plural(COUNT, 'part', 'parts')}. ${E.about}` : built ? purse.ready ? `Enough coins for the ${nx.name}` : nx && E.rate ? `Earns ${plural(E.rate, 'coin', 'coins')} per minute` : L.idle || (purse.built.size < CFG.engines.length ? 'Built and running' : 'All engines are built')
     : own ? n ? `${n} of ${COUNT} parts in place` : `${plural(COUNT, 'part', 'parts')}. ${E.about}`
     : E !== nx ? `Build the ${nx.name} first` : purse.ready ? `${plural(COUNT, 'part', 'parts')}. ${E.about}` : purse.rate ? `Enough coins in ${time(purse.wait)}` : `The ${CFG.engines[0].name} will earn the coins for it`;
   if (S.mode === 'title') { $('name').textContent = E.name; drawSub(text); }
   go.replaceChildren(built ? W.go : own ? n ? 'Continue' : 'Assemble' : `Assemble for ${E.price}`); if (!own) go.insertAdjacentHTML('beforeend', '<svg><use href="#i-coin"/></svg>');
-  go.disabled = !own && !(E === nx && purse.ready); alt.hidden = !own || !n || (built && n >= COUNT); alt.textContent = built ? `Continue Assembly, ${n} of ${COUNT}` : 'Start Over';      // собранному мотору вторая строка не нужна
-  $('c').classList.toggle('pale', !own);
-  for (const b of $('bays').children) { const e = CFG.engines.find(x => x.id === b.dataset.id), has = purse.own.has(e.id), done = purse.built.has(e.id); b.setAttribute('aria-pressed', e === E); b.classList.toggle('locked', !has); b.classList.toggle('ripe', !has && e === nx && purse.ready); b.lastElementChild.innerHTML = CFG.open ? e.short || e.name : has ? done ? 'Running' : 'Assemble' : `<svg><use href="#i-coin"/></svg>${e.price}`; }
+  if (need) { go.textContent = `Build the ${need.name} to unlock`; go.insertAdjacentHTML('afterbegin', '<svg><use href="#i-lock"/></svg>'); }
+  go.classList.toggle('shut', !!need); go.disabled = !own && !(E === nx && purse.ready); alt.hidden = !own || !!need || !n || (built && n >= COUNT); alt.textContent = built ? `Continue Assembly, ${n} of ${COUNT}` : 'Start Over';      // собранному мотору вторая строка не нужна
+  $('c').classList.toggle('pale', !own || !!need);
+  for (const b of $('bays').children) { const e = CFG.engines.find(x => x.id === b.dataset.id), has = purse.own.has(e.id), done = purse.built.has(e.id); b.setAttribute('aria-pressed', e === E); const lack = before(e); b.setAttribute('aria-label', lack ? `${e.name}, locked. Build the ${lack.name} to unlock` : e.name); b.classList.toggle('locked', !has || !!lack); b.classList.toggle('ripe', !has && e === nx && purse.ready); b.lastElementChild.innerHTML = CFG.open ? e.short || e.name : has ? done ? 'Running' : 'Assemble' : `<svg><use href="#i-coin"/></svg>${e.price}`; }
   if (CFG.open && near0 !== E.id) { near0 = E.id; const b = $('bays').querySelector('[aria-pressed=true]'), box = $('bays'); if (b) box.scrollTo({ left: b.offsetLeft - (box.clientWidth - b.offsetWidth) / 2, behavior: calm || !box.scrollWidth ? 'auto' : 'smooth' }); }
   drawCoins();
 }
 let near0;
 function drawCoins() { const el = $('coins'), on = !!purse.next && (purse.built.size > 0 || purse.coins >= 1); el.hidden = !on; if (on) $('coinsN').textContent = `${Math.floor(purse.coins)} of ${purse.price}`; el.setAttribute('aria-label', on ? `Coins: ${$('coinsN').textContent}` : ''); }
 async function begin(resume) {
-  if (S.mode === 'intro') return; initAudio(); if (!purse.own.has(E.id)) { if (!purse.buy()) return; play('coin', .9); $('c').classList.remove('pale'); }
+  if (S.mode === 'intro' || before(E)) return; initAudio(); if (!purse.own.has(E.id)) { if (!purse.buy()) return; play('coin', .9); $('c').classList.remove('pale'); }
   if (S.mode !== 'title' && S.mode !== 'run') whole(true); hush(); S.mode = 'intro'; S.run++; S.fast = false; S.xrayGoal = 0; const run = S.run, first = E.sounds;
   const cur = resume ? shelf.get('cur') : null, keep = new Set(cur?.done || []); for (let n = -1; n !== keep.size;) { n = keep.size; for (const i of keep) if (!L.parts[i]?.needs.every(k => keep.has(k))) keep.delete(i); }      // порядок сборки мог поменяться с прошлого раза
   if (!resume) shelf.set('cur', null);
@@ -559,13 +564,13 @@ addEventListener('resize', () => layout());
 
 /* ---------- кнопки ---------- */
 const panel = sheet($('sheet'), () => layout()), on = (id, f) => $(id).addEventListener('click', f); menu($('more'), $('menu'));
-on('play', () => { if (purse.built.has(E.id)) { initAudio(); toRun(); } else begin(!!shelf.get('cur')?.done?.length); }); on('fresh', () => begin(purse.built.has(E.id))); on('hint', () => hint(true)); on('garage', () => leave()); on('home', () => leave());
-function leave() { save(); initAudio(); toTitle(); }
+on('play', () => { const need = before(E); if (need) { initAudio(); play('rail', .5); toTitle(need.id); } else if (purse.built.has(E.id)) { initAudio(); toRun(); } else begin(!!shelf.get('cur')?.done?.length); }); on('fresh', () => begin(purse.built.has(E.id))); on('hint', () => hint(true)); on('garage', () => leave()); on('home', () => leave(after));
+function leave(id) { save(); initAudio(); toTitle(id); }
 on('restart', async () => { if (await confirm('Start over?', W.apart, 'Start Over')) begin(false); });
 on('sound', () => { initAudio(); setMuted(!isMuted()); store.set({ mute: isMuted() }); drawSound(); });
 function drawSound() { $('sound').querySelector('span').textContent = isMuted() ? 'Turn Sound On' : 'Turn Sound Off'; $('sound').querySelector('use').setAttribute('href', isMuted() ? '#i-mute' : '#i-sound'); }
 if (CFG.open) $('bays').classList.add('strip');
-if (CFG.engines.length > 1) $('bays').replaceChildren(...CFG.engines.map(e => { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = e.id; b.setAttribute('aria-label', e.name); b.innerHTML = `<img src="img/${e.id}.webp" alt="" draggable="false"><span></span>`; b.addEventListener('click', () => { initAudio(); if (e !== E) { play('rail', .5); toTitle(e.id); } }); return b; }));
+if (CFG.engines.length > 1) $('bays').replaceChildren(...CFG.engines.map(e => { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = e.id; b.setAttribute('aria-label', e.name); b.innerHTML = `<img src="img/${e.id}.webp" alt="" draggable="false"><svg class="key"><use href="#i-lock"/></svg><span></span>`; b.addEventListener('click', () => { initAudio(); if (e !== E) { play('rail', .5); toTitle(e.id); } }); return b; }));
 // Для проверки: долгое нажатие на монеты добавляет недостающее
 { let t; const c = $('coins'); c.addEventListener('pointerdown', () => { t = setTimeout(() => { if (!purse.next) return; purse.coins = purse.price; purse.save(); play('coin', .9); buzz(30); drawTitle(); }, 3000); }); for (const n of ['pointerup', 'pointerleave', 'pointercancel']) c.addEventListener(n, () => clearTimeout(t)); }
 
@@ -593,7 +598,7 @@ function frameLoop(now) { if (window.__manual) return; const dt = Math.min(.05, 
 
 /* ---------- старт ---------- */
 setMuted(!!store.get().mute); drawSound(); const got = purse.tick(); purse.save();
-{ const ids = CFG.engines.map(e => e.id), pick = store.get().pick; toTitle(purse.ready ? purse.next.id : ids.includes(pick) ? pick : ids[0]); if (got > 0) note(`While you were away: ${plural(got, 'coin', 'coins')}`); }
+{ const ids = CFG.engines.map(e => e.id), pick = store.get().pick; toTitle(purse.ready ? purse.next.id : ids.includes(pick) && !before(CFG.engines[ids.indexOf(pick)]) ? pick : CFG.engines.find(e => !purse.built.has(e.id) && !before(e))?.id || ids[0]); if (got > 0) note(`While you were away: ${plural(got, 'coin', 'coins')}`); }
 stage.update(0); document.fonts?.ready.then(layout); requestAnimationFrame(frameLoop);
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ go: ['build', 'holds', 'align', 'turn', 'start'].includes(S.mode) })); hot?.ready?.(d => { if (d?.go && shelf.get('cur')) begin(true); });
 window.game = { render: () => stage.render(S.show), next, S, E, P, sim, engine, stage, dock, purse, heard, slotPx, cellPx, cellOf, holdPx, group, gearPx, bladePx, around, palm, fingerFor, LEVEL: L, tick, lite, local, toTitle, V, drawTitle };   // для отладки и автотестов

@@ -1,14 +1,16 @@
-// Общая полка: все модели на одной странице, всё открыто сразу.
-import { antikythera } from './engines/antikythera.js';
+// Общая полка: все модели на одной странице, от простой сборки к сложной.
+// Порядок посчитан: время полной сборки (tools/play.mjs), число действий руками и число деталей, поровну.
+// open: сколько первых открыто сразу; каждая следующая открывается, когда собрана предыдущая.
 import { enigma } from './engines/enigma.js';
 import { cassette } from './engines/cassette.js';
-import { v8 } from './engines/v8.js';
-import { musicbox } from './engines/musicbox.js';
-import { lock } from './engines/lock.js';
-import { curta } from './engines/curta.js';
-import { watch } from './engines/watch.js';
-import { radial } from './engines/radial.js';
-import { stirling } from './engines/stirling.js';
 import { red } from './engines/red.js';
-window.CFG = { engines: [antikythera, enigma, cassette, v8, musicbox, lock, curta, watch, radial, stirling, red], key: 'pocket-workshop', open: true };
+import { stirling } from './engines/stirling.js';
+import { lock } from './engines/lock.js';
+import { antikythera } from './engines/antikythera.js';
+import { musicbox } from './engines/musicbox.js';
+import { radial } from './engines/radial.js';
+import { watch } from './engines/watch.js';
+import { curta } from './engines/curta.js';
+import { v8 } from './engines/v8.js';
+window.CFG = { engines: [enigma, cassette, red, stirling, lock, antikythera, musicbox, radial, watch, curta, v8], key: 'pocket-workshop', open: 2 };
 await import('./game.js');
