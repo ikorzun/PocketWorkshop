@@ -51,6 +51,7 @@ tools/run.sh node tools/tests/enig.mjs /tmp/enig 393 852       # check that Enig
 tools/run.sh node tools/tests/help.mjs                         # press and hold, the wand button, keyboard
 tools/run.sh node tools/tests/outline.mjs                      # the place of the next part is lit, the finger shows the move
 tools/run.sh node tools/tests/auto.mjs /tmp/auto hold v8 393 852   # build by pressing and holding only (or help: by the wand only)
+node tools/edge/make.mjs                                          # rebuild the Safari top edge test (open /tools/edge/ on an iPhone)
 tools/run.sh node tools/audit/run.mjs enigma                   # look for parts and tools passing through parts
 ```
 
