@@ -1,14 +1,11 @@
 <!DOCTYPE html>
-<html lang="ru"><head><meta charset="utf-8"><title>5 из 11</title><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="only light"><meta name="theme-color" content="#fdfdfe">
-<style>html{color-scheme:only light}html,body{background:#fdfdfe}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html{-webkit-text-size-adjust:100%}body{margin:0;color:#000;font:17px/1.3 -apple-system,"SF Pro Text",Inter,sans-serif}
-h1{margin:0;font-size:28px;line-height:1.15;letter-spacing:-.02em}p{margin:0;color:rgba(60,60,67,.78)}
-button,a.b{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;padding:8px 14px;border:0;border-radius:25px;font:600 17px/1.2 -apple-system,"SF Pro Text",Inter,sans-serif;color:#000;background:#e8e8ed;text-decoration:none;cursor:pointer}
-.main{background:#0088ff!important;color:#fff!important}button:active,a.b:active{opacity:.7}button:focus-visible,a:focus-visible{outline:3px solid #0088ff;outline-offset:2px}
-.say{position:absolute;left:24px;right:24px;top:27vh;text-align:center;display:grid;gap:8px}.say b{font-size:76px;line-height:1;letter-spacing:-.04em}
-.keys{position:fixed;left:7%;width:86%;bottom:max(env(safe-area-inset-bottom),14px);display:grid;gap:8px;grid-template-columns:1fr 1fr;z-index:10}.keys[hidden]{display:none}.keys p{grid-column:1/-1;text-align:center;font-weight:600;color:#000;padding-bottom:4px}.sw::before{content:"";width:20px;height:20px;border-radius:50%;margin-right:9px;background:var(--c);box-shadow:0 0 0 1px rgba(0,0,0,.18)}html,body{height:100%;overflow:hidden;overscroll-behavior:none}#c{position:fixed;inset:0;width:100%;height:100%}</style></head>
-<body><canvas id="c"></canvas><main><div class="say"><b>5</b><p>из 11: только слой со сценой</p></div><div class="keys" id="k1"><p>Есть тёмная тень за часами?</p><button data-v="0">Нет, чисто</button><button data-v="1">Есть тень</button></div></main>
-<script>
+<html lang="ru"><head><meta charset="utf-8"><title>5 из 20</title><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="only light"><meta name="theme-color" content="#fdfdfe">
+<style>html{color-scheme:only light}html,body{background:#7fd4ff}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html{-webkit-text-size-adjust:100%}body{margin:0;color:#000;font:17px/1.35 -apple-system,"SF Pro Text",Inter,sans-serif}h1{margin:0;font-size:28px;line-height:1.15;letter-spacing:-.02em}p,ol{margin:0}
+.b{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;padding:8px 14px;border-radius:25px;font-weight:600;color:#fff;background:#0088ff;text-decoration:none}.b:active{opacity:.7}.b:focus-visible{outline:3px solid #0088ff;outline-offset:2px}
+.say{position:absolute;left:24px;right:24px;top:30vh;text-align:center;display:grid;gap:8px}.say b{font-size:92px;line-height:1;letter-spacing:-.04em}.say .b{margin-top:14px}#s{min-height:24px;font-weight:600}html,body{height:100%;overflow:hidden;overscroll-behavior:none}#app{position:fixed;inset:0;background:#ff9ecb;touch-action:none;overflow:hidden}#c{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.edge{position:fixed;left:0;right:0;height:16px;background-color:#fdfdfe;box-shadow:0 0 4px 1px #fdfdfe;z-index:9;pointer-events:none}.top{top:0;height:12px;background-color:#ffd60a;box-shadow:0 0 4px 1px #ffd60a}.low{bottom:-11px}</style></head>
+<body><main id="app"><div class="say"><b>5</b><p>из 20: цветные слои</p><p id="s"></p></div></main><i class="edge top"></i><i class="edge low"></i>
+<script>const next=()=>location.assign('6.html');let stop_=0;const say=t=>{document.getElementById('s').textContent=t};
 {const c=document.getElementById('c'),g=c&&c.getContext('webgl2');if(g){const d=()=>{g.clearColor(253/255,253/255,254/255,1);g.clear(g.COLOR_BUFFER_BIT);requestAnimationFrame(d)};d()}}
-const old=(new URLSearchParams(location.search).get('a')||'').padEnd(4,'?').slice(0,4),k2=document.getElementById('k2');let got='';
-document.querySelectorAll('.keys button').forEach(b=>b.addEventListener('click',()=>{got+=b.dataset.v;if(k2&&got.length<2){document.getElementById('k1').hidden=true;k2.hidden=false;return}location.replace('6.html?a='+old+got)}));
-</script></body></html>
+
+if(!stop_)setTimeout(next,2500);</script></body></html>

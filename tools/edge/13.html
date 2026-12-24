@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><base href="../../"><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<title>Pocket Workshop</title>
+<meta name="description" content="A 3D game for the phone: take apart and assemble eleven machines with one finger, then use them. The Antikythera mechanism that predicts real eclipses, an Enigma that really encrypts, a tape player where you wind the tape with a pencil, a V8 engine that starts and revs, a music box that plays three tunes on a tuned comb, a safe with a real three-wheel combination lock, a Curta calculator that really calculates, a mechanical watch, a radial engine, a candle-powered Stirling engine and a gasoline hit and miss engine.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="only light">
+<meta name="theme-color" content="#fdfdfe">
+<style>html{color-scheme:only light;background:#fdfdfe}</style>
+<link rel="stylesheet" href="css/game.css?v=8">
+<!-- всё нужное скачивается сразу, а не по цепочке импортов -->
+<link rel="modulepreload" href="vendor/three.js">
+<link rel="modulepreload" href="js/shelf.js">
+<link rel="modulepreload" href="js/game.js">
+<link rel="modulepreload" href="js/scene.js">
+<link rel="modulepreload" href="js/materials.js">
+<link rel="modulepreload" href="js/kit.js">
+<link rel="modulepreload" href="js/ui.js">
+<link rel="modulepreload" href="js/audio.js">
+<link rel="modulepreload" href="js/coins.js">
+<link rel="modulepreload" href="js/engines/enigma.js">
+<link rel="modulepreload" href="js/engines/cassette.js">
+<link rel="modulepreload" href="js/engines/red.js">
+<link rel="modulepreload" href="js/engines/stirling.js">
+<link rel="modulepreload" href="js/engines/lock.js">
+<link rel="modulepreload" href="js/engines/antikythera.js">
+<link rel="modulepreload" href="js/engines/musicbox.js">
+<link rel="modulepreload" href="js/engines/radial.js">
+<link rel="modulepreload" href="js/engines/watch.js">
+<link rel="modulepreload" href="js/engines/curta.js">
+<link rel="modulepreload" href="js/engines/v8.js">
+<link rel="modulepreload" href="js/engines/cipher.js">
+<link rel="modulepreload" href="js/engines/curta-math.js">
+<link rel="modulepreload" href="js/engines/eclipse.js">
+<link rel="modulepreload" href="js/engines/tunes.js">
+<link rel="preload" as="image" href="img/matcaps.webp">
+<link rel="preload" as="image" href="img/matcaps-watch.webp">
+</head>
+<body data-screen="title">
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+  <symbol id="i-more" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="5" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="19" cy="12" r="2.1"/></g></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9.2 16.2c0-1.6-.8-2.4-1.7-3.5A6 6 0 0 1 6 8.8a6 6 0 0 1 12 0 6 6 0 0 1-1.5 3.9c-.9 1.1-1.7 1.9-1.7 3.5zM9.6 19h4.8M10.6 21.6h2.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3.2 9.6v4.8c0 .5.4.9.9.9h2.7l4.3 3.8c.5.4 1.1.1 1.1-.5V5.4c0-.6-.6-.9-1.1-.5L6.8 8.7H4.1c-.5 0-.9.4-.9.9zM15.4 9.3a4.3 4.3 0 0 1 0 5.4M18.2 6.9a8.2 8.2 0 0 1 0 10.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3.2 9.6v4.8c0 .5.4.9.9.9h2.7l4.3 3.8c.5.4 1.1.1 1.1-.5V5.4c0-.6-.6-.9-1.1-.5L6.8 8.7H4.1c-.5 0-.9.4-.9.9zM16 9.7l4.6 4.6M20.6 9.7L16 14.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-again" viewBox="0 0 24 24"><path d="M5.2 9.2A7.6 7.6 0 1 1 4.4 13M4.6 4.8l.5 4.6 4.5-.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#fc0"/><circle cx="12" cy="12" r="9.4" fill="none" stroke="#c98a00" stroke-width="1.2"/><circle cx="12" cy="12" r="5.9" fill="none" stroke="#c98a00" stroke-width="1.5"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.6" y="3.6" width="7" height="7" rx="2"/><rect x="13.4" y="3.6" width="7" height="7" rx="2"/><rect x="3.6" y="13.4" width="7" height="7" rx="2"/><rect x="13.4" y="13.4" width="7" height="7" rx="2"/></g></symbol>
+  <symbol id="i-wand" viewBox="0 0 24 24"><path d="M4.4 19.6L14 10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M17.2 2.6l.9 2.9 2.9.9-2.9.9-.9 2.9-.9-2.9-2.9-.9 2.9-.9zM8.6 3.6l.6 1.8 1.8.6-1.8.6-.6 1.8L8 6.6 6.2 6 8 5.4zM19 13.4l.6 1.8 1.8.6-1.8.6-.6 1.8-.6-1.8-1.8-.6 1.8-.6z" fill="currentColor"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><path d="M7.6 10.4V7.6a4.4 4.4 0 0 1 8.8 0v2.8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><rect x="4.8" y="10" width="14.4" height="11" rx="3" fill="currentColor"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M11.1 3.3c.4-.8 1.5-.8 1.9 0l2.1 4.5 4.9.6c.9.1 1.2 1.2.6 1.8l-3.6 3.4.9 4.9c.2.9-.7 1.5-1.5 1.1L12 17.2l-4.3 2.4c-.8.4-1.7-.2-1.5-1.1l.9-4.9-3.6-3.4c-.7-.6-.3-1.7.6-1.8l4.9-.6z" fill="currentColor"/></symbol>
+</defs></svg>
+
+<main id="app">
+  <canvas id="c" role="img" aria-label="Model floating in white space"></canvas>
+  <div id="marks" aria-hidden="true"></div><div aria-hidden="true"><i id="spot" class="off"></i></div>
+  <svg id="ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54"/><circle class="v" cx="60" cy="60" r="54"/></svg>
+  <div id="pop" aria-hidden="true"></div>
+  <div id="finger" aria-hidden="true"></div>
+
+  <div id="ui">
+    <header id="head"><h1 id="name">Pocket Workshop</h1><p id="sub" role="status">Getting the parts ready…</p></header>
+    <p id="coins" class="ui glass" hidden><svg><use href="#i-coin"/></svg><span id="coinsN"></span></p>
+    <button id="more" class="ui glass" type="button" aria-label="More" aria-haspopup="true" aria-controls="menu"><svg><use href="#i-more"/></svg></button>
+    <div id="menu" class="ui glass">
+      <button id="hint" type="button"><svg><use href="#i-bulb"/></svg>Hint</button>
+      <button id="sound" type="button"><svg><use href="#i-sound"/></svg><span>Turn Sound Off</span></button>
+      <button id="garage" type="button"><svg><use href="#i-grid"/></svg>All Models</button>
+      <hr>
+      <button id="restart" class="danger" type="button"><svg><use href="#i-again"/></svg>Start Over…</button>
+    </div>
+    <div id="dock"></div>
+    <button id="help" class="ui" type="button" aria-label="Do it for me" hidden><svg><use href="#i-wand"/></svg></button>
+    <nav id="bays" class="ui" aria-label="Models" hidden></nav>
+    <div id="begin" class="ui" hidden><button id="fresh" class="plain" type="button" hidden>Start Over</button><button id="play" class="prominent" type="button">Assemble</button></div>
+    <section id="sheet" class="ui glass" aria-label="Model controls" hidden>
+      <div class="head"><button class="grabber" type="button" aria-label="Resize panel"></button><div><h2 id="runName"></h2><p id="score"></p></div><p id="stars" role="img"></p></div>
+      <div class="wrap">
+        <div class="scroll"><div class="body">
+          <dl id="read" hidden></dl>
+          <p id="earn"></p>
+          <div id="controls"></div>
+        </div></div>
+        <div class="foot"><button id="home" class="prominent" type="button">All Models</button></div>
+      </div>
+    </section>
+  </div>
+  <dialog id="ask" class="ui glass" aria-labelledby="askTitle" aria-describedby="askText"><h2 id="askTitle"></h2><p id="askText"></p><button id="askYes" class="danger" type="button"></button><button id="askNo" type="button">Cancel</button></dialog>
+</main>
+<div class="edge top" aria-hidden="true"></div><div class="edge low" aria-hidden="true"></div>
+<script type="module" src="js/all-main.js"></script>
+<script>const next=()=>location.assign('tools/edge/14.html');setTimeout(next,5000)</script></body>
+</html>
