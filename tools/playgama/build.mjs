@@ -15,6 +15,7 @@ put('index.html', page.replace(/<!--(?!\[)[\s\S]*?-->\n?/g, '').replace(/<link r
   .replaceAll('Pocket Workshop', name).replace('js/all-main.js', 'js/main.js'));
 fs.copyFileSync(here + 'playgama-bridge-config.json', path.join(out, 'playgama-bridge-config.json'));
 for (const d of ['css', 'fonts', 'img', 'sfx']) fs.cpSync(path.join(root, d), path.join(out, d), { recursive: true });
+fs.cpSync(here + 'img', path.join(out, 'img'), { recursive: true }); // те же картинки, но без чужих марок
 // лишнее для площадки: звуки и картинки, на которые никто не ссылается
 const code = [...seen.values()].join('\n') + page; for (const f of fs.readdirSync(path.join(out, 'sfx'))) if (!code.includes(`'${f.replace('.mp3', '')}'`) && !code.includes(`"${f.replace('.mp3', '')}"`)) console.log('звук нигде не назван:', f);
 for (const f of fs.readdirSync(path.join(out, 'js'), { recursive: true })) { const p = path.join(out, 'js', f); if (fs.statSync(p).isFile() && /localStorage|sessionStorage|indexedDB|document\.cookie/.test(fs.readFileSync(p, 'utf8'))) { console.error('мимо Bridge сохраняет:', f); process.exitCode = 1; } }
