@@ -4,15 +4,16 @@ import * as T from '../vendor/three.js';
 import { Stage, lite } from './scene.js';
 import { bolt, TOOLS } from './kit.js';
 import { ghostMaterial, texture } from './materials.js';
-import { initAudio, play, loop, hush, wanted, heard, setMuted, isMuted, buzz } from './audio.js';
+import { initAudio, play, loop, hush, wanted, heard, setMuted, isMuted, hold, quiet, buzz } from './audio.js';
 import { menu, confirm, sheet, aside } from './ui.js';
 import { Purse } from './coins.js';
+import { host } from './host.js';
 
 const $ = id => document.getElementById(id), V = (x, y, z) => new T.Vector3(x, y, z), UP = V(0, 1, 0), ZZ = V(0, 0, 1), TAU = Math.PI * 2;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, k) => a + (b - a) * k, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const EZ = { out: k => 1 - (1 - k) ** 3, in: k => k ** 3, io: k => k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2, line: k => k };
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, CFG = window.CFG, WORDS = { look: 'Remember how it looks', apart: 'The engine will come apart into pieces.', done: 'Built in', go: 'Controls', take: 'steel', heavy: 'iron', ...CFG.words };
-const store = { get() { try { return JSON.parse(localStorage.getItem(CFG.key)) || {}; } catch { return {}; } }, set(o) { try { localStorage.setItem(CFG.key, JSON.stringify({ ...store.get(), ...o })); } catch {} } };
+const store = { get: () => host.get(CFG.key) || {}, set: o => host.set(CFG.key, { ...store.get(), ...o }) };
 const shelf = { get: k => (store.get()[k] || {})[E.id] || null, set: (k, v) => store.set({ [k]: { ...store.get()[k], [E.id]: v } }) };     // запись о текущем моторе
 const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`, plural = (n, one, many) => `${n}\u00a0${n === 1 ? one : many}`;
 const BLUE = 0x0088ff, TILT = new T.Quaternion().setFromAxisAngle(V(1, 0, 0), .62);
@@ -521,7 +522,7 @@ function spinTo(x, y, t) {
 }
 function started() {
   if (S.mode !== 'start') return; S.mode = 'won'; S.guide = S.spin = null; if (S.act === 'spin') S.act = 'spent'; dial.visible = false; play('bell', .6); buzz(60); say(...L.won); look(L.overview);
-  const stars = 1 + (S.err <= 2) + (S.hint === 0), b = shelf.get('best'), best = !b || stars > b.stars || (stars === b.stars && S.time < b.time) ? { stars, time: S.time } : b; shelf.set('best', best); shelf.set('cur', null); purse.finish(E.id);
+  const stars = 1 + (S.err <= 2) + (S.hint === 0), b = shelf.get('best'), best = !b || stars > b.stars || (stars === b.stars && S.time < b.time) ? { stars, time: S.time } : b; shelf.set('best', best); shelf.set('cur', null); purse.finish(E.id); host.tell('built', E.id);
   const run = S.run; wait(L.wonWait || 2.8).then(() => { if (S.mode === 'won' && run === S.run) toRun({ stars, time: S.time, err: S.err, hint: S.hint }); });
 }
 // Мотор работает, под ним шторка с ручками
@@ -579,7 +580,7 @@ function whole(on) {       // собранный мотор: работает и
 }
 const time = m => m < 60 ? `${m}\u00a0min` : `${Math.floor(m / 60)}\u00a0h${m % 60 ? `\u00a0${m % 60}\u00a0min` : ''}`;
 function toTitle(id) {
-  S.mode = 'title'; use(id || E?.id || CFG.engines[0].id); whole(purse.built.has(E.id)); store.set({ pick: E.id }); drawTitle(); screen('title'); centre(); look(L.title || L.overview, true);
+  if (S.mode && S.mode !== 'title') host.tell('left', E.id); S.mode = 'title'; use(id || E?.id || CFG.engines[0].id); whole(purse.built.has(E.id)); store.set({ pick: E.id }); drawTitle(); screen('title'); centre(); look(L.title || L.overview, true);
 }
 const partway = () => { const n = shelf.get('cur')?.done?.length || 0; return n > 0 && (n < COUNT || !purse.built.has(E.id)); };      // сборка начата и не закончена
 // Одна строка под названием говорит, что с мотором и чего ждать
@@ -602,7 +603,7 @@ function centre() { if (!CFG.open || near0 === E.id) return; const box = $('bays
 function drawCoins() { const el = $('coins'), on = !!purse.next && (purse.built.size > 0 || purse.coins >= 1); el.hidden = !on; if (on) $('coinsN').textContent = `${Math.floor(purse.coins)} of ${purse.price}`; el.setAttribute('aria-label', on ? `Coins: ${$('coinsN').textContent}` : ''); }
 async function begin(resume) {
   if (S.mode === 'intro' || before(E)) return; initAudio(); if (!purse.own.has(E.id)) { if (!purse.buy()) return; play('coin', .9); $('c').classList.remove('pale'); }
-  if (S.mode !== 'title' && S.mode !== 'run') whole(true); hush(); S.mode = 'intro'; S.run++; S.fast = false; S.xrayGoal = 0; const run = S.run, first = E.sounds;
+  host.tell('started', E.id); if (S.mode !== 'title' && S.mode !== 'run') whole(true); hush(); S.mode = 'intro'; S.run++; S.fast = false; S.xrayGoal = 0; const run = S.run, first = E.sounds;
   const cur = resume ? shelf.get('cur') : null, keep = new Set(cur?.done || []); for (let n = -1; n !== keep.size;) { n = keep.size; for (const i of keep) if (!L.parts[i]?.needs.every(k => keep.has(k))) keep.delete(i); }      // порядок сборки мог поменяться с прошлого раза
   if (!resume) shelf.set('cur', null);
   const w0 = sim.w, t0 = sim.th; sim.stop(); screen('build'); say(W.look, plural(COUNT, 'part', 'parts')); look(L.overview); drawCoins();
@@ -671,10 +672,11 @@ root.addEventListener('touchmove', e => { if (!e.target.closest('input,.strip,.l
 
 addEventListener('keydown', e => {
   if (e.target.closest?.('button,input,dialog')) return; const k = e.key;
+  if (S.mode === 'run' && sim.key && !e.metaKey && !e.ctrlKey && !e.altKey && sim.key(k, true, e.repeat)) { e.preventDefault(); initAudio(); return; }      // вещь сама слушает клавиатуру компьютера
   if (k === ' ' || k === 'Enter') { e.preventDefault(); S.key = true; if (S.mode === 'holds' && S.holds && !S.holds.act && !S.holds.next) holdStart(group()[0]); }
   const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k]; if (d) { e.preventDefault(); if (S.mode === 'align' && d[0]) alignTurn(-d[0] * .06); else if (S.mode === 'rock' && d[0]) rockBy(d[0] * 40); else if (S.mode === 'turn' && d[0]) turnBy(-d[0] * .3); else { stage.orbit(d[0] * 22, d[1] * 22); stage.letGo(); } }
 });
-addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') { S.key = false; if (S.holds && S.act !== 'hold') holdStop(); } });
+addEventListener('keyup', e => { if (S.mode === 'run') sim.key?.(e.key, false); if (e.key === ' ' || e.key === 'Enter') { S.key = false; if (S.holds && S.act !== 'hold') holdStop(); } });
 addEventListener('resize', () => { layout(); if (S.mode === 'run') { tall = 0; reserve(); panel.fit(); } });
 
 /* ---------- кнопки ---------- */
@@ -711,11 +713,12 @@ function tick(dt) {
   if (S.mode === 'run') { if (sim.read || sim.lesson) readout(); for (const l of $('controls').querySelectorAll('.act,label')) l.sync?.(); }
   if (S.mode === 'start' && dial.visible) { dialTo(sim.progress()); if (L.start.more && sim.fires && sub === L.start.tip) say(L.start.task, L.start.more); }
 }
-function frameLoop(now) { if (window.__manual) return; const dt = Math.min(.05, (now - last) / 1000); last = now; tick(dt); stage.render(S.show); requestAnimationFrame(frameLoop); }
+function frameLoop(now) { if (window.__manual) return; const dt = Math.min(.05, (now - last) / 1000); last = now; if (!S.halt) { tick(dt); stage.render(S.show); } requestAnimationFrame(frameLoop); }
 
 /* ---------- старт ---------- */
 setMuted(!!store.get().mute); drawSound(); const got = purse.tick(); purse.save();
 { const ids = CFG.engines.map(e => e.id), pick = store.get().pick; toTitle(purse.ready ? purse.next.id : ids.includes(pick) && !before(CFG.engines[ids.indexOf(pick)]) ? pick : CFG.engines.find(e => !purse.built.has(e.id) && !before(e))?.id || ids[0]); if (got > 0) note(`While you were away: ${plural(got, 'coin', 'coins')}`); }
+host.watch({ pause: on => { S.halt = on; hold(on); }, sound: on => quiet(!on) });
 stage.update(0); document.fonts?.ready.then(layout); requestAnimationFrame(frameLoop);
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ go: ['build', 'holds', 'align', 'turn', 'start'].includes(S.mode) })); hot?.ready?.(d => { if (d?.go && shelf.get('cur')) begin(true); });
-window.game = { render: () => stage.render(S.show), next, S, E, P, sim, engine, stage, dock, purse, heard, slotPx, cellPx, cellOf, holdPx, group, spot, corners, around, palm, fingerFor, LEVEL: L, tick, lite, local, toTitle, V, drawTitle };   // для отладки и автотестов
+window.game = { render: () => stage.render(S.show), win: started, next, S, E, P, sim, engine, stage, dock, purse, heard, slotPx, cellPx, cellOf, holdPx, group, spot, corners, around, palm, fingerFor, LEVEL: L, tick, lite, local, toTitle, V, drawTitle };   // для отладки и автотестов

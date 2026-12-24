@@ -1,6 +1,6 @@
 // «Энигма I»: 26 клавиш, 26 ламп, три ротора, рефлектор B и перемычки. Миллиметры, X вправо, Y вверх, Z к оператору.
 import * as T from '../../vendor/three.js';
-import { cyl, lathe, ext, tube, box, brick, rounded, hole, tubePath, link, inside, click, Build } from '../kit.js';
+import { cyl, lathe, ext, tube, box, brick, rounded, hole, tubePath, link, inside, click, plain, Build } from '../kit.js';
 import { caps, loadCaps, matcap, inked, paint, texture } from '../materials.js';
 import { Cipher } from './cipher.js';
 
@@ -21,7 +21,7 @@ const card = () => texture(560, 700, (g, w, h) => {
   g.fillStyle = '#efe6cf'; g.fillRect(0, 0, w, h); g.strokeStyle = g.fillStyle = '#2b2620'; g.lineWidth = 3; g.strokeRect(20, 20, w - 40, h - 40); g.textAlign = 'center'; g.font = `700 46px ${FACE}`; g.fillText('DAILY KEY', w / 2, 92); g.fillRect(60, 116, w - 120, 3); g.textAlign = 'left';
   [['Rotors', 'I   II   III'], ['Rings', 'A   A   A'], ['Start', 'A   A   A'], ['Cables', PLUGS.replace(/ /g, '   ')]].forEach(([a, b], i) => { const y = 190 + i * 104; g.font = `500 28px ${FACE}`; g.globalAlpha = .7; g.fillText(a, 62, y); g.globalAlpha = 1; g.font = `700 44px ${FACE}`; g.fillText(b, 62, y + 48); g.fillRect(60, y + 66, w - 120, 1.5); }); g.font = `500 25px ${FACE}`; g.globalAlpha = .75; g.fillText('Both ends need the same key.', 62, 628);
 }, { repeat: false });
-const badge = () => texture(640, 260, (g, w, h) => { g.fillStyle = '#141416'; g.beginPath(); g.ellipse(w / 2, h / 2, w / 2 - 4, h / 2 - 4, 0, 0, TAU); g.fill(); g.strokeStyle = g.fillStyle = '#d9c48c'; g.lineWidth = 7; g.beginPath(); g.ellipse(w / 2, h / 2, w / 2 - 20, h / 2 - 20, 0, 0, TAU); g.stroke(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 104px Georgia,"DejaVu Serif",serif`; g.fillText('ENIGMA', w / 2, h / 2 + 6, w - 130); }, { repeat: false });
+const badge = () => texture(640, 260, (g, w, h) => { g.fillStyle = '#141416'; g.beginPath(); g.ellipse(w / 2, h / 2, w / 2 - 4, h / 2 - 4, 0, 0, TAU); g.fill(); g.strokeStyle = g.fillStyle = '#d9c48c'; g.lineWidth = 7; g.beginPath(); g.ellipse(w / 2, h / 2, w / 2 - 20, h / 2 - 20, 0, 0, TAU); g.stroke(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 104px Georgia,"DejaVu Serif",serif`; g.fillText(plain ? 'CIPHER' : 'ENIGMA', w / 2, h / 2 + 6, w - 130); }, { repeat: false });
 function looks(M) {
   if (M.deckE) return; const met = (n, grain, o) => matcap(n, { grain, shade: [.56, .56, .58], ...o });
   Object.assign(M, {
@@ -195,7 +195,7 @@ class Sim {
 { const film = MAKE.film; MAKE.film = M => { const o = film(M); o.userData.wire = [M.wireE, M.wireB]; return o; }; }
 
 export const enigma = {
-  id: 'enigma', short: 'Enigma', still: true, words: { apart: 'The machine will come apart into pieces.', go: 'Send a secret', take: 'steel', heavy: 'wood' }, name: 'Enigma', about: 'It really encrypts', price: 0, rate: 0, looks, level: LEVEL, make: (id, M) => MAKE[id](M), home: HOME, Sim, xray: ['deckE', 'coverE', 'woodE', 'panelE'], body: { c: at(0, 200, -20), w: 6, d: 7, low: 4.4 },
+  id: 'enigma', short: plain ? 'Cipher' : 'Enigma', still: true, words: { apart: 'The machine will come apart into pieces.', go: 'Send a secret', take: 'steel', heavy: 'wood' }, name: plain ? 'Cipher Machine' : 'Enigma', about: 'It really encrypts', price: 0, rate: 0, looks, level: LEVEL, make: (id, M) => MAKE[id](M), home: HOME, Sim, xray: ['deckE', 'coverE', 'woodE', 'panelE'], body: { c: at(0, 200, -20), w: 6, d: 7, low: 4.4 },
   sounds: 'wood pillar steel estep cshell rail erotor wbezel eplug glass thin ekey screw tight wrong bell'.split(' '), note: 'Wiring of the 1930 machine: rotors I, II, III and reflector B',
   controls: [{ label: 'Decode it', act: s => s.decode(), get: s => s.auto ? 'Stop' : 'Decode it' }, { label: 'Show current' }, { label: 'New key', act: s => s.shuffle() }],
 };

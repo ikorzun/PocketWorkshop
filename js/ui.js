@@ -8,7 +8,7 @@ export function menu(button, panel) {
   button.addEventListener('click', () => { const on = panel.dataset.open !== 'true'; set(on); if (on) panel.querySelector('button:not([hidden])').focus({ preventScroll: true }); });
   addEventListener('pointerdown', e => { if (panel.dataset.open === 'true' && !e.target.closest('#menu,#more')) { close(); e.stopPropagation(); e.preventDefault(); } }, true);
   panel.addEventListener('click', e => e.target.closest('button') && close());
-  addEventListener('keydown', e => { if (e.key === 'Escape' && panel.dataset.open === 'true') { close(); button.focus(); } });
+  addEventListener('keydown', e => { if (!globalThis.PLAIN && e.key === 'Escape' && panel.dataset.open === 'true') { close(); button.focus(); } });
   close(); return { close };
 }
 

@@ -1,10 +1,10 @@
 // Часы: Submariner Date 16610 с калибром 3135. Размеры в миллиметрах, места осей, мостов и винтов сняты с фотографий разборки калибра.
 // Z — ось стрелок, циферблат смотрит в +Z, задняя крышка в −Z, двенадцать часов по +Y, заводная головка по +X.
 import * as T from '../../vendor/three.js';
-import { cyl, lathe, box, ext, poly, hole, turned, tubePath, gearShape, axisFix, inside, click, Build, Coil } from '../kit.js';
+import { cyl, lathe, box, ext, poly, hole, turned, tubePath, gearShape, axisFix, inside, click, plain, Build, Coil } from '../kit.js';
 import { loadCaps, matcap, plateMaterial, texture } from '../materials.js';
 
-const BRAND = true;      // надписи и корона на циферблате; false — нейтральный циферблат без чужого знака
+const BRAND = !plain;      // надписи и корона на циферблате; false — нейтральный циферблат без чужого знака
 const PI = Math.PI, TAU = PI * 2, K = .3, B = () => new Build(K), at = (x, y, z = 0) => [x * K, y * K, z * K], V = (x, y, z) => new T.Vector3(x, y, z);
 await loadCaps(new URL('../../img/matcaps-watch.webp', import.meta.url).href, ['lacquer', 'ruby', 'rhodium', 'gilt', 'polish', 'satin', 'blueSteel', 'redAlu', 'blackAlu'], 3);
 
@@ -169,7 +169,7 @@ function dialM(M) {
     g.fillStyle = g.strokeStyle = '#f4f4f1'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (let i = 0; i < 60; i++) { g.save(); g.rotate(i * TAU / 60); g.lineWidth = i % 5 ? 4.5 : 9; g.beginPath(); g.moveTo(0, -13.75 * k); g.lineTo(0, -(i % 5 ? 12.85 : 12.6) * k); g.stroke(); g.restore(); }
     const line = (t, y, px, w = 600, f = '"Helvetica Neue",Helvetica,Arial,sans-serif', sp = 0) => { g.font = `${w} ${px}px ${f}`; if ('letterSpacing' in g) g.letterSpacing = `${sp}px`; g.fillText(t, sp / 2, -y * k); };
     if (BRAND) { coronet(g, 0, -7.55 * k, 1.75); line('ROLEX', 5.75, 74, 600, 'Georgia,"Times New Roman",serif', 5); line('OYSTER PERPETUAL DATE', 4.55, 32, 500, undefined, 1.5); }
-    line('SUBMARINER', -3.9, 44, 600, undefined, 3); line('1000ft = 300m', -4.95, 34, 500, undefined, 1); line('SUPERLATIVE CHRONOMETER', -6.0, 28, 500, undefined, 1); line('OFFICIALLY CERTIFIED', -6.85, 28, 500, undefined, 1);
+    line(plain ? 'DIVER' : 'SUBMARINER', -3.9, 44, 600, undefined, 3); line('1000ft = 300m', -4.95, 34, 500, undefined, 1); if (plain) line('AUTOMATIC', -6.0, 28, 500, undefined, 1); else { line('SUPERLATIVE CHRONOMETER', -6.0, 28, 500, undefined, 1); line('OFFICIALLY CERTIFIED', -6.85, 28, 500, undefined, 1); }
     if (BRAND) { g.font = '500 21px Helvetica,Arial,sans-serif'; if ('letterSpacing' in g) g.letterSpacing = '0px'; for (const [t, s0] of [['SWISS', -1], ['MADE', 1]]) [...t].forEach((c, i) => { const a = s0 < 0 ? .125 - i * .022 : -.04 - i * .022; g.save(); g.rotate(a); g.fillText(c, 0, 13.35 * k); g.restore(); }); }
   }), f = face(1.2, 14.1, .215, 14.15, null, { mat: print(map) }); o.add(f); return inside(o);
 }
@@ -327,8 +327,8 @@ class Sim {
 }
 
 export const watch = {
-  id: 'watch', short: 'Watch', words: { apart: 'The watch will come apart into pieces.', go: 'View', take: 'wpick', heavy: 'steel' }, name: 'Submariner', about: 'Caliber 3135, automatic', price: 0, rate: 0, looks,
+  id: 'watch', short: 'Watch', words: { apart: 'The watch will come apart into pieces.', go: 'View', take: 'wpick', heavy: 'steel' }, name: plain ? 'Diver’s Watch' : 'Submariner', about: plain ? 'Automatic, wound by your wrist' : 'Caliber 3135, automatic', price: 0, rate: 0, looks,
   level: LEVEL, make: (id, M) => MAKE[id](M), home: HOME, Sim, xray: ['caseP', 'caseS', 'dialL', 'insertL'], body: { c: [0, 0, -1], w: 7, d: 4, low: 11 },
-  sounds: 'case flip thin glass wtick wpick wscrew wtight wwheel wbridge whand wcrystal wbezel wbracelet wrotor wwind'.split(' '), note: 'Unofficial model, not affiliated with Rolex',
+  sounds: 'case flip thin glass wtick wpick wscrew wtight wwheel wbridge whand wcrystal wbezel wbracelet wrotor wwind'.split(' '), note: plain ? '' : 'Unofficial model, not affiliated with Rolex',
   controls: [{ label: 'Speed up time', min: 0, max: 1, step: .01, value: 0, set: (s, v) => { s.fast = v; if (!v) { s.extra = 0; s.link = .3; } } }, { label: 'See-through case' }],
 };

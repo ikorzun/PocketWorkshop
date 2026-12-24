@@ -2,6 +2,7 @@
 import * as T from '../vendor/three.js';
 
 const PI = Math.PI;
+export const plain = !!globalThis.PLAIN;      // сборка для площадок, где нельзя чужие марки: надписи на вещах нейтральные
 
 /* ---------- кирпичики ---------- */
 export const axisFix = (g, a) => a === 'x' ? g.rotateZ(-PI / 2) : a === 'z' ? g.rotateX(PI / 2) : g;

@@ -1,0 +1,10 @@
+{
+  "advertisement": {
+    "minimumDelayBetweenInterstitial": 60,
+    "interstitial": {
+      "preloadOnStart": "build_done",
+      "placementFallback": "build_done",
+      "placements": [{ "id": "build_done" }]
+    }
+  }
+}

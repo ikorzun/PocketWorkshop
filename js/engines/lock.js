@@ -3,6 +3,7 @@
 import * as T from '../../vendor/three.js';
 import { inside, click, cyl, lathe, ext, turned, tube, brick, rounded, link, knurl, spring, tubePath, poly, hole, Build } from '../kit.js';
 import { caps, loadCaps, matcap, texture, inked, paint } from '../materials.js';
+import { host } from '../host.js';
 
 const PI = Math.PI, TAU = PI * 2, RAD = PI / 180, K = .075, U = TAU / 100;      // U — одно деление лимба
 const B = () => new Build(K), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), mod = x => ((x % 100) + 100) % 100, near = (a, b) => { const d = mod(a - b); return Math.min(d, 100 - d); };
@@ -12,9 +13,8 @@ if (!caps.blackAlu) await loadCaps(new URL('../../img/matcaps-watch.webp', impor
 const FENCE = 68.7, NOSE = 98, NOTCH = 5, PULL = 10, PIV = [-28, 19], HINGE = [53, 3], WZ = [-18.5, -23.5, -28.5], TOL = 2, WIDE = 115 * RAD;      // угол планки, угол носика, деление выреза, ход открывания, ось рычага, ось петель
 
 /* ---------- секрет: три числа, выбитые на дисках ---------- */
-const quick = (fn, d) => { try { return fn() ?? d; } catch { return d; } };
 const fresh = () => { const r = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), far = (x, l) => l.every(y => near(x, y) > 9); let a = r(12, 95), b, c; do b = r(12, 95); while (!far(b, [a])); do c = r(24, 92); while (!far(c, [a, b])); return [a, b, c]; };
-const code = { v: null, get() { return this.v ||= quick(() => { const a = JSON.parse(localStorage.getItem('desk-lock-code')); return Array.isArray(a) && a.length === 3 ? a : null; }) || this.put(fresh()); }, put(a) { quick(() => localStorage.setItem('desk-lock-code', JSON.stringify(a))); return this.v = a; } };
+const code = { v: null, get() { const a = this.v || host.get('desk-lock-code'); return this.v = Array.isArray(a) && a.length === 3 ? a : this.put(fresh()); }, put(a) { host.set('desk-lock-code', a); return this.v = a; } };
 
 /* ---------- отделка ---------- */
 function looks(M) {

@@ -1,11 +1,12 @@
 // «Curta», тип I: карманный арифмометр Курта Херцштарка. Размеры в миллиметрах сняты с заводских чертежей Contina (10.001–10.245) и с общего разреза 10.242.
 // Y — главная ось, ноль на донышке, ручка сверху. Угол φ в градусах считается от зрителя (+Z) вправо; первый ползунок справа, дальше влево через 20°.
 import * as T from '../../vendor/three.js';
-import { cyl, lathe, ext, turned, tubePath, gearShape, spring, inside, click, Build } from '../kit.js';
+import { cyl, lathe, ext, turned, tubePath, gearShape, spring, inside, click, plain, Build } from '../kit.js';
 import { caps, loadCaps, matcap, texture } from '../materials.js';
+import { host } from '../host.js';
 import { turnPlan, SET, RES, CNT, digits, number } from './curta-math.js';
 
-const BRAND = true;      // надпись CURTA и текст донышка; false — без чужого знака
+const BRAND = !plain;      // надпись CURTA и текст донышка; false — без чужого знака
 const PI = Math.PI, TAU = PI * 2, RAD = PI / 180, K = .1, STEP = 20;
 const B = () => new Build(K), sin = a => Math.sin(a * RAD), cos = a => Math.cos(a * RAD), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const P = (r, a, y = 0) => [r * sin(a), y, r * cos(a)], W = (r, a, y = 0) => P(r, a, y).map(v => v * K), V = (x, y, z) => new T.Vector3(x, y, z);
@@ -251,7 +252,6 @@ LEVEL.order = LEVEL.trays.flat();
 /* ---------- кинематика ---------- */
 const CRANKED = ['axle', 'drum', 'dpin', 'crank', 'cpin', 'handle'], CARRIED = ['ring', 'cbody', 'rres', 'rcnt', 'star', 'cap', 'csleeve', 'clear', 'clever'], INK = ['housing', 'sleeve'];
 const at0 = k => .07 + .036 * k, RUN = .22, AT1 = at0(16) + RUN + .07;      // когда барабан цепляет ось k и сколько длится перенос
-const quick = (fn, d) => { try { return fn(); } catch { return d; } };
 class Sim {
   constructor(parts, bus) { this.p = parts; this.b = bus; this.reset(); }
   reset() {
@@ -264,7 +264,7 @@ class Sim {
   kick(d) { if (this.ready && !this.running) this.crank(d); }
   progress() { return this.job ? (this.th - this.job.th) / TAU : 0; }
   // готовая машинка: всё обнулить, движок кольца обегает круг
-  enter() { this.job = null; this.auto = false; this.minus = false; this.rev = false; this.set.fill(0); if (number(this.res) || number(this.cnt)) this.wipe(); this.tip = quick(() => localStorage.getItem('desk-curta-tip') ? 9 : 0, 0); this.mark(); }
+  enter() { this.job = null; this.auto = false; this.minus = false; this.rev = false; this.set.fill(0); if (number(this.res) || number(this.cnt)) this.wipe(); this.tip = host.get('desk-curta-tip') ? 9 : 0; this.mark(); }
   wipe() { if (this.job || this.sweep) return; this.clGoal = 1; this.grabRing(); this.sweep.auto = true; }
 
   /* ручка: только вперёд, пока оборот не закончен, каретка заперта */
@@ -322,7 +322,7 @@ class Sim {
   lesson() {
     if (this.msg) return this.msg.t; const b = this.base ||= { turns: 0, set: 0, pos: 0, res: 0 }, n = number(this.set), r = number(this.res), idle = this.held == null && !this.job, turned = this.turns > b.turns && idle, last = this.log.at(-1), f = x => x.toLocaleString('en-US').replace(/,/g, '\u2009');
     const L = [['Add 7 and 5: pull the right slider down to 7', () => n > 0 && idle], ['Turn the crank once, clockwise', () => turned], [`${f(r)} is in. Now move the slider to 5`, () => n !== b.set && n > 0 && idle], ['Turn the crank again', () => turned], [`${f(r)}! Drag the knurled ring one step for ×10`, () => this.pos !== b.pos && !this.caHold], ['Turn the crank: it adds ten times as much', () => turned], ['To subtract, pull the crank up, then turn it', () => turned && last?.minus], ['Sweep the clearing ring all the way around', () => !r && !number(this.cnt) && !this.sweep], ['That is everything. Try 123 × 45', () => turned]];
-    const s = L[this.tip]; if (!s) return NOTE; if (s[1]()) { this.tip++; this.mark(); if (this.tip >= L.length) quick(() => localStorage.setItem('desk-curta-tip', '1')); this.b.buzz(8); return this.lesson(); } return s[0];
+    const s = L[this.tip]; if (!s) return NOTE; if (s[1]()) { this.tip++; this.mark(); if (this.tip >= L.length) host.set('desk-curta-tip', 1); this.b.buzz(8); return this.lesson(); } return s[0];
   }
 
   step(dt) {
@@ -346,7 +346,7 @@ class Sim {
   }
   val(i) { return this.running || this.ready ? this.sv[i] : this.demo[i >> 1] * 9; }
 }
-const NOTE = 'Drawn from the Contina factory prints, translated by Chris Hurt (CC BY 4.0). Unofficial model';
+const NOTE = plain ? 'Drawn from 1940s factory prints, translated by Chris Hurt (CC BY 4.0)' : 'Drawn from the Contina factory prints, translated by Chris Hurt (CC BY 4.0). Unofficial model';
 
 // Куда попал палец: простые тела вместо настоящих деталей, ручка и кольцо с запасом под палец
 const RAY = new T.Raycaster(), solid = g => new T.Mesh(g, new T.MeshBasicMaterial({ side: T.DoubleSide }));
@@ -359,7 +359,7 @@ function pick(ray, s) {
 }
 
 export const curta = {
-  id: 'curta', short: 'Curta', words: { apart: 'The calculator will come apart into pieces.', go: 'Calculate', take: 'wpick', heavy: 'steel' }, name: 'Curta', about: 'Pocket calculator, 1948', price: 0, rate: 0, looks, upright: true,
+  id: 'curta', short: plain ? 'Calculator' : 'Curta', words: { apart: 'The calculator will come apart into pieces.', go: 'Calculate', take: 'wpick', heavy: 'steel' }, name: plain ? 'Crank Calculator' : 'Curta', about: 'Pocket calculator, 1948', price: 0, rate: 0, looks, upright: true,
   level: LEVEL, make: (id, M) => MAKE[id](M), home: HOME, Sim, xray: ['houseA', 'sleeveA'], body: { c: [0, 5.2, 0], w: 5.4, d: 5.4, low: 7.4 },
   sounds: 'base shaft wwheel thin tight mesh tooth hit wtight wbezel pillar case cap steel tube compress brass ring lid rail wscrew wtick flip cratch cturn chome clift cdrop cslide'.split(' '), note: NOTE,
   controls: [{ label: 'Subtract', flip: (s, v) => s.pull(v), get: s => s.minus }, { label: 'X-ray body' }],

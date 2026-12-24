@@ -1,13 +1,13 @@
 // Звуки записаны в ElevenLabs (папка sfx), проигрываются через WebAudio.
-let ctx, out, names = [], muted = false; const buf = {}, loops = {};
+let ctx, out, names = [], muted = false, still = false, held = false; const buf = {}, loops = {};
 export const wanted = list => { names = [...new Set([...names, ...list])]; if (ctx) load(); };
 const load = () => { for (const n of names) if (!(n in buf)) { buf[n] = null; fetch(new URL(`../sfx/${n}.mp3`, import.meta.url)).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(b => ctx.decodeAudioData(b)).then(b => { buf[n] = b; }).catch(e => { delete buf[n]; heard.lost.push(n); }); } };
 export const heard = { count: {}, lost: [], buf };                        // что звучало: для проверки
 export function initAudio() {
-  if (ctx) { if (ctx.state !== 'running') ctx.resume(); return; }
+  if (ctx) { if (ctx.state !== 'running' && !held) ctx.resume(); return; }
   const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
-  ctx = new A(); out = ctx.createGain(); out.gain.value = muted ? 0 : .9;
-  const c = ctx.createDynamicsCompressor(); out.connect(c); c.connect(ctx.destination); ctx.resume(); load();
+  ctx = new A(); out = ctx.createGain(); out.gain.value = muted || still ? 0 : .9;
+  const c = ctx.createDynamicsCompressor(); out.connect(c); c.connect(ctx.destination); wake(); load();
 }
 export function play(n, vol = 1, rate = 1, delay = 0, exact = false) {
   heard.count[n] = (heard.count[n] || 0) + 1; if (!ctx || !buf[n]) return; const s = ctx.createBufferSource(), g = ctx.createGain();
@@ -22,9 +22,12 @@ export function loop(n, vol = 0, rate = 1, song) {      // song — { at, len }:
   s.buffer = buf[n]; s.loop = true; s.loopStart = song ? .1 : .03; s.loopEnd = song ? .1 + song.len : d - .03; s.playbackRate.value = rate; g.gain.value = 0; g.gain.setTargetAtTime(vol, ctx.currentTime, .02); s.connect(g); g.connect(out); s.start(0, song ? .1 + song.at % song.len : .03 + Math.random() * d * .5); loops[n] = { s, g };
 }
 export const hush = () => { for (const n of Object.keys(loops)) loop(n); };
-export function setMuted(m) { muted = m; if (out) out.gain.setTargetAtTime(m ? 0 : .9, ctx.currentTime, .02); }
+const level = () => { if (out) out.gain.setTargetAtTime(muted || still ? 0 : .9, ctx.currentTime, .02); }, wake = () => { if (ctx) document.hidden || held ? ctx.suspend() : ctx.resume(); };
+export function setMuted(m) { muted = m; level(); }
+export function quiet(on) { still = on; level(); }          // замолчать просит площадка, кнопка игрока при этом не меняется
+export function hold(on) { held = on; wake(); }              // пауза: реклама или свёрнутая вкладка
 export const isMuted = () => muted;
-document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
+document.addEventListener('visibilitychange', wake);
 
 // Тактильный отклик. В Safari на iPhone нет вибрации, но щёлкает системный переключатель
 const tap = document.createElement('label'); tap.style.display = 'none'; tap.setAttribute('aria-hidden', 'true'); tap.innerHTML = '<input type="checkbox" switch tabindex="-1">'; document.body.append(tap);
