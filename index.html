@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#fdfdfe">
 <style>html{color-scheme:only light;background:#fdfdfe}</style>
-<link rel="stylesheet" href="css/game.css?v=6">
+<link rel="stylesheet" href="css/game.css?v=7">
 <!-- всё нужное скачивается сразу, а не по цепочке импортов -->
 <link rel="modulepreload" href="vendor/three.js">
 <link rel="modulepreload" href="js/shelf.js">
@@ -46,13 +46,14 @@
   <symbol id="i-again" viewBox="0 0 24 24"><path d="M5.2 9.2A7.6 7.6 0 1 1 4.4 13M4.6 4.8l.5 4.6 4.5-.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#fc0"/><circle cx="12" cy="12" r="9.4" fill="none" stroke="#c98a00" stroke-width="1.2"/><circle cx="12" cy="12" r="5.9" fill="none" stroke="#c98a00" stroke-width="1.5"/></symbol>
   <symbol id="i-grid" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.6" y="3.6" width="7" height="7" rx="2"/><rect x="13.4" y="3.6" width="7" height="7" rx="2"/><rect x="3.6" y="13.4" width="7" height="7" rx="2"/><rect x="13.4" y="13.4" width="7" height="7" rx="2"/></g></symbol>
+  <symbol id="i-wand" viewBox="0 0 24 24"><path d="M4.4 19.6L14 10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M17.2 2.6l.9 2.9 2.9.9-2.9.9-.9 2.9-.9-2.9-2.9-.9 2.9-.9zM8.6 3.6l.6 1.8 1.8.6-1.8.6-.6 1.8L8 6.6 6.2 6 8 5.4zM19 13.4l.6 1.8 1.8.6-1.8.6-.6 1.8-.6-1.8-1.8-.6 1.8-.6z" fill="currentColor"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><path d="M7.6 10.4V7.6a4.4 4.4 0 0 1 8.8 0v2.8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><rect x="4.8" y="10" width="14.4" height="11" rx="3" fill="currentColor"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="M11.1 3.3c.4-.8 1.5-.8 1.9 0l2.1 4.5 4.9.6c.9.1 1.2 1.2.6 1.8l-3.6 3.4.9 4.9c.2.9-.7 1.5-1.5 1.1L12 17.2l-4.3 2.4c-.8.4-1.7-.2-1.5-1.1l.9-4.9-3.6-3.4c-.7-.6-.3-1.7.6-1.8l4.9-.6z" fill="currentColor"/></symbol>
 </defs></svg>
 
 <main id="app">
   <canvas id="c" role="img" aria-label="Model floating in white space"></canvas>
-  <div id="marks" aria-hidden="true"></div>
+  <div id="marks" aria-hidden="true"></div><div aria-hidden="true"><i id="spot" class="off"></i></div>
   <svg id="ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54"/><circle class="v" cx="60" cy="60" r="54"/></svg>
   <div id="pop" aria-hidden="true"></div>
   <div id="finger" aria-hidden="true"></div>
@@ -69,6 +70,7 @@
       <button id="restart" class="danger" type="button"><svg><use href="#i-again"/></svg>Start Over…</button>
     </div>
     <div id="dock"></div>
+    <button id="help" class="ui" type="button" aria-label="Do it for me" hidden><svg><use href="#i-wand"/></svg></button>
     <nav id="bays" class="ui" aria-label="Models" hidden></nav>
     <div id="begin" class="ui" hidden><button id="fresh" class="plain" type="button" hidden>Start Over</button><button id="play" class="prominent" type="button">Assemble</button></div>
     <section id="sheet" class="ui glass" aria-label="Model controls" hidden>

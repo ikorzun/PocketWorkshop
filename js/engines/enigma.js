@@ -100,7 +100,7 @@ const MAKE = {
 const HOME = Object.fromEntries(Object.keys(MAKE).map(k => [k, [0, 0, 0]])); ['r1', 'r2', 'r3'].forEach((k, i) => { HOME[k] = at(RX[i] - GAP / 2, AY + UPY, AZ); }); HOME.bar = at(0, 26, -62); HOME.cell = at(-4, 0, 0); HOME.spindle = at(-GAP / 2, UPY, 0); HOME.refl = at(-GAP, 0, 0);      // роторы собирают на оси над ящиком и опускают все вместе, потом рычаг сдвигает ряд вправо
 
 /* ---------- порядок сборки ---------- */
-const v = (az, el, r, x = 0, y = 0, z = 0, h = 1.1) => ({ az, el, r, h, t: at(x, y, z) }), U = [0, 1, 0], sc = (list, y) => list.map(([x, z]) => ({ p: at(x, y, z), d: U, s: .5, look: 'slot' })), dets = { at: [.4, .72], snd: 'estep' }, MEET = { axis: [1, 0, 0], d: [1, 0, 0], a: .16, travel: .12, n: 4, tick: 'estep', snd: 'erotor', task: 'Turn it until the contacts meet', tip: 'Slide your finger left and right' };
+const v = (az, el, r, x = 0, y = 0, z = 0, h = 1.1) => ({ az, el, r, h, t: at(x, y, z) }), U = [0, 1, 0], sc = (list, y) => list.map(([x, z]) => ({ p: at(x, y, z), d: U, s: .5, look: 'slot' })), dets = { at: [.4, .72], snd: 'estep' }, MEET = { axis: [1, 0, 0], d: [1, 0, 0], a: .16, travel: .12, n: 4, tick: 'estep', snd: 'erotor', task: 'Turn it until the contacts meet' };
 const push = pair => click([0, 0, .16], { points: [...pair].map(c => PLUG[ABC.indexOf(c)]).map(([x, y]) => ({ p: at(x, y, 184), d: [0, 0, 1] })), task: 'Push both plugs in', time: .3, snd: 'eplug' });
 const under = l => l.map(([x, z]) => ({ p: at(x, 0, z), d: [0, -1, 0], s: .5, len: .75, look: 'slot', view: v(-22, -32, 3.2, 0, 30, -70, 1) })), AIR = v(34, 18, 2.8, 0, AY + UPY, AZ, 1);
 const WELL = v(-26, 44, 2.7, 0, 50, -90, 1), DECK = v(-14, 50, 3.55, 0, 80, 10, 1.15), FRONTV = v(-16, 24, 3.5, 0, 55, 140, 1);

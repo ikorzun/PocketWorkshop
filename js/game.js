@@ -73,6 +73,20 @@ const onRing = (h, ax, a, r, up = 0) => { const [u, v] = basis(ax); return h.clo
 const ringAt = (h, ax, a, r) => stage.px(local(onRing(h, ax, a, r, .3)));
 const dialTo = k => { const n = dialFill.geometry.index.count; dialFill.geometry.setDrawRange(0, Math.floor(n * clamp(k, .004, 1) / 48) * 48); };
 
+// Стрелка вращения: дуга вокруг оси, лежит в плоскости вращения и показывает, куда крутить. dir 0 — в обе стороны
+const way = new T.Group(), wayM = [0xffffff, BLUE].map(c => new T.MeshBasicMaterial({ color: c, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, side: T.DoubleSide })); way.visible = false; stage.engine.add(way);
+class Bow extends T.Curve { constructor(a, b) { super(); this.a = a; this.b = b; } getPoint(t, o = V()) { const a = lerp(this.a, this.b, t); return o.set(Math.cos(a), Math.sin(a), 0); } }
+function putWay(hub, ax, r, dir) {
+  for (const m of way.children) m.geometry.dispose(); way.clear(); const w = 3.2 / (r * stage.ppu), heads = dir ? [1] : [1, -1], end = Math.min(1.15, 78 / (r * stage.ppu)), cone = Math.min(w * 5.5, end * .8);
+  for (const [i, m] of wayM.entries()) { const o = i ? 0 : w * .55, add = g => { const x = new T.Mesh(g, m); x.renderOrder = 30 + i; way.add(x); return x; }; add(new T.TubeGeometry(new Bow(-end + (dir ? 0 : cone * .7), end - cone * .7), 40, w + o, 8));
+    for (const h of heads) { const c = add(new T.CylinderGeometry(0, cone * .5 + o * 1.5, cone + o * 2.4, 20)), a = h * (end - cone * .4); c.position.set(Math.cos(a), Math.sin(a), 0); c.rotation.z = a + (h < 0 ? Math.PI : 0); } }
+  // серединой к камере; если ось смотрит на нас — дугой кверху
+  const eye = V(0, 0, 1).transformDirection(engine.matrixWorld.clone().invert()), z = eye.dot(ax); if (Math.abs(z) < .42) ax = ax.clone().addScaledVector(eye, -z).normalize().multiplyScalar(.907).addScaledVector(eye, z < 0 ? -.42 : .42);      // с ребра дугу не видно — наклоняем к игроку
+  const [u, v] = basis(ax), x = eye.dot(u), y = eye.dot(v), a = Math.hypot(x, y) > .4 ? Math.atan2(y, x) : Math.PI / 2;
+  way.userData = { ax, dir, a, q: new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(u, v, ax)) }; way.position.copy(hub); way.scale.set(r, r, r); way.visible = true;
+}
+function wayUpdate() { if (!way.visible) return; const { dir, a, q } = way.userData, k = calm ? .5 : stage.clock % 1.5 / 1.5; way.quaternion.copy(q).multiply(new T.Quaternion().setFromAxisAngle(ZZ, a + (dir ? lerp(-.55, .55, EZ.io(k)) * dir : calm ? 0 : Math.sin(stage.clock * 3.4) * .3))); way.scale.y = Math.abs(way.scale.x) * (dir < 0 ? -1 : 1); for (const m of wayM) m.opacity = dir ? Math.min(1, k * 6, (1 - k) * 5) : 1; }
+
 const puff = texture(64, 64, g => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, 'rgba(255,255,255,.9)'); r.addColorStop(.5, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }, { repeat: false });
 const smoke = Array.from({ length: 16 }, () => { const s = new T.Sprite(new T.SpriteMaterial({ map: puff, transparent: true, depthWrite: false, opacity: 0, color: 0x8d949c })); s.visible = false; stage.engine.add(s); return s; });
 let si = 0;
@@ -168,7 +182,7 @@ function handUpdate(dt) {
 const ready = id => P[id].def.needs.every(n => P[n].placed), mates = p => p.def.twin ? L.order.filter(i => P[i].def.twin === p.def.twin) : [p.id];   // mates — одинаковые, взаимозаменяемые детали
 const next = () => L.order.find(id => !P[id].placed && ready(id) && L.trays[S.tray]?.includes(id));
 function advance() {
-  S.work = null; const i = L.trays.findIndex(t => t.some(id => !P[id].placed)); save();
+  S.work = null; S.helped = false; const i = L.trays.findIndex(t => t.some(id => !P[id].placed)); save();
   if (i < 0) { clearHand(); S.showGoal = 0; S.tray = 99; return serve(); }
   S.mode = 'build'; S.showGoal = 1; if (i !== S.tray) { clearHand(); deal(i); if (i) play(L.flips?.includes(i) ? 'flip' : 'bell', L.flips?.includes(i) ? .5 : .14, L.flips?.includes(i) ? 1 : 1.3); }
   prompt();
@@ -198,7 +212,7 @@ function grab(cell, x, y, touch) {
 function refuse(cell) {
   const p = P[cell.id]; let need = L.order.find(n => p.def.needs.includes(n) && !P[n].placed);
   for (let q; (q = L.order.find(n => P[need].def.needs.includes(n) && !P[n].placed));) need = q;
-  S.err++; save(); play('wrong', .8); buzz(40); cell.shake = 1; note(`Too early. Fit the ${P[need].def.first} first`);
+  S.err++; S.miss++; save(); play('wrong', .8); buzz(40); cell.shake = 1; note(`Too early. Fit the ${P[need].def.first} first`);
 }
 // Упор на пути: деталь задерживается, палец уходит вперёд, и она проскакивает со щелчком (кольца поршня, манжеты под стеклом)
 function detent(p, d, goal) {
@@ -206,7 +220,7 @@ function detent(p, d, goal) {
   d.n++; play(t.snd, .8, 1 + d.n * .06); buzz(16); if (!calm) stage.shake = .22; return goal;
 }
 function dragUpdate(dt) {
-  const d = S.drag; if (!d) return; const p = P[d.id]; d.k = Math.min(1, d.k + dt / .28); const e = EZ.out(d.k), x = d.x, y = d.y - (d.touch ? lift(d.y0, d.y) * e : 0);
+  const d = S.drag; if (!d) return; if (d.auto) { fly(d, dt); if (S.drag !== d) return; } const p = P[d.id]; d.k = Math.min(1, d.k + dt / .28); const e = EZ.out(d.k), x = d.x, y = d.y - (d.touch ? lift(d.y0, d.y) * e : 0);
   // где деталь на экране относительно своей оси: a — вход, b — место
   // зона притягивания — около четверти детали на экране: ловит, когда она почти совпала с силуэтом. У дальнего конца пути зона уже, чем у места.
   // Последний отрезок — от остановки до силуэта: резьбовая и забивная детали встают не доезжая
@@ -227,6 +241,10 @@ function dragUpdate(dt) {
   d.slots.forEach(o => { o.gm.uniforms.k.value = o === d.slot && on ? 1.35 : .85 + Math.sin(stage.clock * 6) * .2; });
   if (on && d.u > .86) drop();
 }
+// Кнопка-помощь ведёт деталь сама: из лотка к началу пути, потом по пути до места
+function fly(d, dt) {
+  const s = d.slot, a = d.auto, t = a.t += dt, m = clamp((t - .7) / .8, 0, 1), k = EZ.io(clamp(t / .7, 0, 1)), q = m < 1 ? stage.px(local(s.mid(m))) : slotPx(s); d.x = lerp(a.x, q.x, k); d.y = lerp(a.y, q.y, k); if (t > 2.6) { d.near = 0; drop(); }
+}
 function drop() {
   const d = S.drag; if (!d) return; S.drag = null; if (S.act === 'part') S.act = 'spent'; d.slots.forEach(s => { s.ghost.visible = false; });
   let p = P[d.id]; if (!d.snap) { if (!(d.near < 1.2)) return putBack(d); d.u = d.n = 0; }      // отпустили рядом — тоже встаёт
@@ -235,7 +253,7 @@ function drop() {
 }
 function putBack(d) {
   const p = P[d.id], h = d.cell.holder, q = stage.px(local(d.pos)), a = stage.at(q.x, q.y), s = p.obj.scale.x * stage.ppuAt(local(d.pos).z) / 100, turn = stage.turn.quaternion.clone().multiply(p.obj.quaternion);
-  toHand(d.cell); h.position.set(a.x, a.y, 0); h.scale.setScalar(s); h.quaternion.copy(turn); h.visible = true; play('rail', .3, .8); say(P[next()].def.task, step());
+  S.miss++; toHand(d.cell); h.position.set(a.x, a.y, 0); h.scale.setScalar(s); h.quaternion.copy(turn); h.visible = true; play('rail', .3, .8); say(P[next()].def.task, step());
 }
 // Деталь доехала до места; дальше по очереди всё, что с ней надо сделать руками
 async function install(p, from, n = 0) {
@@ -270,14 +288,15 @@ function addBolt(p, b, done) {
   if (done) fix(p, o); return o;
 }
 const fix = (p, o) => { if (o.userData.host) { engine.updateMatrixWorld(true); return o.userData.host(P).attach(o); } const r = p.obj.quaternion.clone(), q = p.obj.position.clone(); p.obj.position.copy(p.home); p.obj.quaternion.copy(p.q); p.obj.updateMatrixWorld(true); engine.updateMatrixWorld(true); p.obj.attach(o); p.obj.quaternion.copy(r); p.obj.position.copy(q); };
+const BYHAND = 'Press and hold, circle to go faster', HOLD = 'Press and hold, or turn it yourself';
 function bolts(parts, list, star) {
   const v0 = parts[0].def.view, k = list[0][1].s || 1, items = list.map(([p, b], i) => { const o = addBolt(p, b), d = V(...b.d), at = V(...b.p), s = b.s || 1, up = .42 * Math.min(1, s * 1.4), far = Math.max(2.4, (b.len || 0) * s + 1); o.position.copy(at).addScaledVector(d, far); tween(b.len > 1 ? .5 : .3, k => o.position.copy(at).addScaledVector(d, lerp(far, up, k)), EZ.out, i * .06); return { p: at, d, o, part: p, view: b.view || (star && !parts[0].def.star && L.starView) || v0, prog: 0, s, up, turns: 5 }; });
-  const D = parts[0].def; if (D.byHand) return holds({ items: items.map(i => ({ ...i, turns: 4 })), tool: 'hand', time: D.byHand.time || 1.7, title: D.byHand.task, tip: D.byHand.tip || 'Press and move in a circle', reach: 90 });
+  const D = parts[0].def; if (D.byHand) return holds({ items: items.map(i => ({ ...i, turns: 4 })), tool: 'hand', time: D.byHand.time || 1.7, title: D.byHand.task, tip: D.byHand.tip || BYHAND, reach: 90 });
   return holds({ items, tool: L.driver || (list[0][1].look === 'slot' ? 'flat' : 'hex'), time: 1.75, star, ...(L.driver === 'mallet' ? { title: list.length > 1 ? 'Drive in the pins' : 'Drive in the pin', tip: 'Tap it three times' } : { title: D.star ? 'Tighten from the middle out' : star ? 'Tighten in a star pattern' : `Tighten the ${(list[0][1].look || 'hex') === 'hex' || list[0][1].look === 'wide' ? 'bolt' : 'screw'}${list.length > 1 ? 's' : ''}`, tip: D.star ? 'Hold, the wrench follows the order' : star ? 'Hold, the wrench follows the star' : 'Hold, circle to go faster' }) });
 }
 function twist(p) {
-  const t = p.def.twist; if (t.each) return holds({ items: p.subs.map(s => ({ p: V(...s.p), d: s.d, sub: s, part: p, prog: 0, s: 1, view: s.view || t.view || p.def.view, turns: t.turns || 3 })), tool: 'hand', time: t.time || 1.3, title: t.task, tip: 'Press and move in a circle', reach: 70 }).then(() => seat(p));
-  const d = V(...t.d); return holds({ items: [{ p: p.home.clone().add(p.m), d, o: p.obj, body: p, travel: t.travel, prog: 0, s: 1, view: t.view || p.def.view, turns: t.turns || 4 }], tool: 'hand', time: t.time || 2.1, title: t.task || 'Screw it in by hand', tip: 'Press and move in a circle', reach: 96 });
+  const t = p.def.twist; if (t.each) return holds({ items: p.subs.map(s => ({ p: V(...s.p), d: s.d, sub: s, part: p, prog: 0, s: 1, view: s.view || t.view || p.def.view, turns: t.turns || 3 })), tool: 'hand', time: t.time || 1.3, title: t.task, tip: BYHAND, reach: 70 }).then(() => seat(p));
+  const d = V(...t.d); return holds({ items: [{ p: p.home.clone().add(p.m), d, o: p.obj, body: p, travel: t.travel, prog: 0, s: 1, view: t.view || p.def.view, turns: t.turns || 4 }], tool: 'hand', time: t.time || 2.1, title: t.task || 'Screw it in by hand', tip: BYHAND, reach: 96 });
 }
 // Посадить на место ударами: точки по кругу, деталь кренится к той стороне, где уже били
 function tapIn(p) {
@@ -293,15 +312,17 @@ const clips = p => { const t = p.def.press; t.move?.(p.obj, t.points.map(() => 0
 
 /* ---------- покачать: деталь идёт туго, палец водит влево-вправо, и она оседает с каждым качком ----------
    axis — вокруг чего качается; ось вдоль посадки значит «поводить шестерню, пока зубья не войдут» */
-const rockIn = p => new Promise(done => { const t = p.def.rock; S.mode = 'rock'; S.showGoal = 0; S.rock = { p, t, done, ax: V(...t.axis), d: V(...t.d), n: t.n || 5, k: 0, a: 0, goal: 0, sink: 0, dir: 0, run: 0 }; look(t.view || p.def.view); say(t.task || 'Rock it into place', t.tip || 'Slide your finger left and right'); rockGuide(); });
+const rockIn = p => new Promise(done => { const t = p.def.rock; S.mode = 'rock'; S.showGoal = 0; S.rock = { p, t, done, ax: V(...t.axis), d: V(...t.d), n: t.n || 5, k: 0, a: 0, goal: 0, sink: 0, dir: 0, run: 0 }; look(t.view || p.def.view); say(t.task || 'Rock it into place', twists(t) ? HOLD : 'Press and hold'); spotGuide(); });
+const twists = t => Math.abs(V(...t.axis).normalize().dot(V(...t.d).normalize())) > .9;      // деталь поворачивают вокруг оси посадки, а не шатают
 const rockPx = () => { const p = S.rock.p; return stage.px(local(S.rock.t.hub ? V(...S.rock.t.hub) : p.stop.clone().add(p.m))); };
-function rockGuide() { S.guide = { sway: () => rockPx() }; }
+// Палец ведут туда, куда едет ближняя к нам сторона детали: у колеса на лежачей оси это вверх-вниз. Поперёк тоже считается
+function rockMove(dx, dy) { const n = S.rock.ax.clone().transformDirection(engine.matrixWorld), l = Math.hypot(n.x, n.y); if (l < .5) return Math.abs(dy) > Math.abs(dx) ? -dy : dx; const a = (dx * n.y + dy * n.x) / l, b = (dx * n.x - dy * n.y) / l; return Math.abs(b) > Math.abs(a) ? b : a; }
 function rockBy(dx) {
   const R = S.rock; if (!R || R.over || !dx) return; S.idle = 0; R.goal = clamp(R.goal + dx / 70, -1, 1); const s = Math.sign(dx); if (s !== R.dir) { R.dir = s; R.run = 0; } R.run += Math.abs(dx);
   if (R.run > 30 && R.last !== s) { R.last = s; R.k++; S.guide = null; play(R.t.tick || 'rail', .65, .85 + R.k * .07); buzz(10 + R.k * 3); if (!calm) stage.shake = .12; if (R.k >= R.n) { R.over = true; if (S.act === 'rock') S.act = 'spent'; R.goal = 0; } }
 }
 function rockUpdate(dt) {
-  const R = S.rock; if (!R) return; const p = R.p, soft = 1 - Math.exp(-dt * 16); if (S.act !== 'rock') R.goal *= Math.exp(-dt * 7); R.a += (R.goal - R.a) * soft; R.sink += (R.k / R.n - R.sink) * (1 - Math.exp(-dt * 13));
+  const R = S.rock; if (!R) return; const p = R.p, soft = 1 - Math.exp(-dt * 16); if (S.act !== 'rock' && !S.auto) R.goal *= Math.exp(-dt * 7); R.a += (R.goal - R.a) * soft; R.sink += (R.k / R.n - R.sink) * (1 - Math.exp(-dt * 13));
   const ang = R.a * (R.t.a || .09) * (1 - R.sink * .55), hub = R.t.hub ? V(...R.t.hub) : p.home.clone().add(p.m), q = new T.Quaternion().setFromAxisAngle(R.ax, ang); p.obj.quaternion.copy(q).multiply(p.q); p.obj.position.copy(p.home).sub(hub).applyQuaternion(q).add(hub).addScaledVector(R.d, R.t.travel * (1 - R.sink));
   if (R.over && R.sink > .97 && Math.abs(R.a) < .05) { S.rock = null; seat(p); play(R.t.snd || 'mesh', 1); buzz(26); if (!calm) stage.shake = .35; flash(p); wait(.25).then(R.done); }
 }
@@ -316,9 +337,8 @@ async function serve() {
 const holds = h => new Promise(done => {
   S.mode = 'holds'; S.holds = Object.assign(h, { done, act: null, next: null, gap: 0, screw: h.tool in { hex: 1, flat: 1, driver: 1, hand: 1 }, tick: 0 }); S.showGoal = 0; S.twirl = 0;
   $('marks').replaceChildren(...h.items.map(() => document.createElement('i'))); say(h.title, h.tip); look(h.items[0].view);
-  const i = h.items[0]; if (h.tool === 'hand') S.guide = ringGuide(() => holdPx(i)); else if (!S.taught || !h.screw) S.guide = { hold: () => holdPx(group()[0]) };
+  const i = h.items[0]; if (!S.taught || !h.screw || h.tool === 'hand') S.guide = { hold: () => holdPx(h.tool === 'hand' ? i : group()[0]) };
 });
-const ringGuide = (at, r = 50) => ({ circle: a => { const q = at(); return { x: q.x + Math.cos(a) * r, y: q.y + Math.sin(a) * r }; }, dir: 1 });
 // точки, до которых можно дотянуться в текущем ракурсе
 function group() { const left = S.holds.items.filter(i => !i.ok); return S.holds.star ? left.slice(0, 1) : left.filter(i => i.view === left[0].view); }
 const holdPx = i => stage.px(local(i.p.clone().addScaledVector(i.d, i.body ? 0 : .3 * i.s)));
@@ -330,7 +350,7 @@ function holdStop() { holdRest(); if (S.holds) S.holds.next = null; }
 function holdsUpdate(dt) {
   const h = S.holds; if (!h) return; const now = performance.now(), live = group();
   h.items.forEach((i, n) => { const m = $('marks').children[n]; if (!m) return; const q = holdPx(i); m.style.transform = `translate(${q.x}px,${q.y}px)`; m.className = i.ok || i === h.act || h.next || !live.includes(i) || !stage.settled ? 'off' : ''; });
-  if (h.next && (h.gap -= dt) < 0 && stage.settled) holdStart(h.next);
+  if (h.next && (h.gap -= dt) < 0 && stage.settled) holdStart(h.next); else if (S.auto && !h.act && !h.next && stage.settled) holdStart(live[0]);
   const a = h.tool === 'mallet' && h.items.find(i => i.swing || i.more) || h.tool === 'press' && h.items.find(i => i.go && !i.ok) || h.act; if (!a) return; const q = holdPx(a), ring = $('ring'), was = a.prog; let stiff = 0;
   if (h.tool === 'mallet') hammer(h, a, dt);
   else if (h.screw) {
@@ -365,7 +385,7 @@ function holdsUpdate(dt) {
   if (a.body) seat(a.body); else if (a.o) { a.o.position.copy(a.p); fix(a.part, a.o); }
   const left = h.items.filter(i => !i.ok).length; if (!left) { $('marks').replaceChildren(); S.holds = null; if (S.act === 'hold') S.act = 'spent'; return h.done(); }
   say(h.title, `${h.items.length - left} of ${h.items.length}`); const g = group(); if (g[0].view !== a.view) look(g[0].view);
-  if (S.act === 'hold' || S.key) { h.next = closest(g, q.x, q.y, 1e9); h.gap = .12; }
+  if (S.act === 'hold' || S.key || S.auto) { h.next = closest(g, q.x, q.y, 1e9); h.gap = .12; }
 }
 // Киянка: каждое касание — удар, прижатый палец бьёт сам. Клин садится за три удара
 function hammer(h, a, dt) {
@@ -388,17 +408,15 @@ function around(x, y, c, ax) {
 /* ---------- совместить метки: деталь крутится пальцем, пока белые точки не встретятся ---------- */
 const alignTo = p => new Promise(done => {
   const a = p.def.align, run = S.run; S.mode = 'align'; S.showGoal = 0; S.align = { p, a, done, lift: 0, tooth: 0, hub: a.hub ? V(...a.hub) : p.home.clone(), ax: V(...(a.axis || [0, 0, 1])), key: a.key || 'camOff' }; look(a.view);
-  tween(.45, k => { if (run !== S.run) return; sim[S.align.key] = a.off * k; S.align.lift = (a.lift || 0) * k; });
-  $('marks').replaceChildren(...a.marks.map(() => document.createElement('i'))); say(a.task || 'Line up the marks', a.tip || 'Turn the big gear'); guideGear();
+  const A = S.align; tween(.45, k => { if (run !== S.run) return; sim[A.key] = a.off * k; A.lift = (a.lift || 0) * k; }).then(() => { A.set = true; });
+  $('marks').replaceChildren(...a.marks.map(() => document.createElement('i'))); say(a.task || 'Line up the marks', HOLD); spotGuide();
 });
 function alignUpdate() {     // кольца следуют за метками
   const A = S.align; if (!A) return; if (A.a.lift) A.p.obj.position.copy(A.p.home).addScaledVector(V(...(A.a.dir || [0, 0, -1])), A.lift);
-  A.a.marks.forEach(([id, m], i) => { const el = $('marks').children[i], o = P[id].obj; if (!el) return; const q = stage.px(o.localToWorld(V(...(m || o.userData.mark)))); el.style.transform = `translate(${q.x}px,${q.y}px)`; el.className = stage.settled && !A.over ? '' : 'off'; });
+  A.a.marks.forEach(([id, m], i) => { const el = $('marks').children[i], o = P[id].obj; if (!el) return; const q = stage.px(o.localToWorld(V(...(m || o.userData.mark)))); el.style.transform = `translate(${q.x}px,${q.y}px)`; el.className = stage.settled && !A.over ? 'aim' : 'off'; });
 }
-const guideGear = () => { const g = S.align.a.guide || [2.7, 1.6, 1.1]; S.guide = { a: () => gearPx(g[0]), b: () => gearPx(g[1]) }; };
-const gearPx = ang => { const A = S.align, r = (A.a.guide || [0, 0, 1.1])[2]; return stage.px(local(onRing(A.hub, A.ax, ang, r))); };
 function alignTurn(da) {
-  const A = S.align; if (!A || A.over) return; S.guide = null; sim[A.key] = wrap(sim[A.key] + da);
+  const A = S.align; if (!A || A.over || !A.set) return; S.guide = null; sim[A.key] = wrap(sim[A.key] + da);
   const tooth = Math.round(sim[A.key] / (TAU / (A.a.teeth || 40))); if (tooth !== A.tooth) { A.tooth = tooth; play(A.a.tick || 'tooth', .5); buzz(4); }
   if (Math.abs(sim[A.key]) < (A.a.win || .1)) {
     A.over = true; const s = sim[A.key], run = S.run; buzz(24); tween(.3, k => { if (run !== S.run) return; sim[A.key] = s * (1 - k); A.lift = (A.a.lift || 0) * (1 - k); }, EZ.in).then(() => { if (run !== S.run) return; alignUpdate(); sim[A.key] = 0; if (A.a.lift) A.p.obj.position.copy(A.p.home); S.align = null; $('marks').replaceChildren(); play(A.a.snd || 'mesh', 1); if (!calm) stage.shake = .35; flash(A.p); wait(.35).then(A.done); });
@@ -408,8 +426,8 @@ function alignTurn(da) {
 /* ---------- провернуть вал рукой, подвести пламя, завести пружину ----------
    turns — сколько оборотов нужно; key с окном [a, b] — вместо оборотов регулировка до нужного места */
 const turn = t => new Promise(done => {
-  S.mode = 'turn'; S.showGoal = 0; S.turn = { t, done, hub: V(...t.hub), ax: V(...(t.axis || [0, 0, 1])), sum: 0, v: 0, seg: 0, hold: 0, reach: t.reach || t.r * 1.35 }; look(t.view); say(t.task, t.tip); sim.w = 0; if (!t.key) putDial(t.dial || t.hub, t.r, S.turn.ax);
-  const h = S.turn, up = Math.abs(h.ax.y) > .5; S.guide = t.key || (up && !E.upright) ? ringGuide(() => stage.px(local(h.hub)), 58) : { circle: a => ringAt(h.hub, h.ax, a, t.r * .72), dir: t.dir || 1 };
+  S.mode = 'turn'; S.showGoal = 0; S.turn = { t, done, hub: V(...t.hub), ax: V(...(t.axis || [0, 0, 1])), sum: 0, v: 0, seg: 0, hold: 0, reach: t.reach || t.r * 1.35 }; look(t.view); say(t.task, HOLD); sim.w = 0; if (!t.key) putDial(t.dial || t.hub, t.r, S.turn.ax);
+  spotGuide();
 });
 function turnBy(da) {
   const h = S.turn; if (!h || h.over) return; const t = h.t; if (Math.abs(da) > .02) { S.guide = null; S.idle = 0; } h.v += Math.abs(da);
@@ -423,11 +441,65 @@ function turnUpdate(dt) {
 }
 function turnOver() { const h = S.turn; h.over = true; if (S.act === 'turn') S.act = 'spent'; if (h.t.hum) loop(h.t.hum); play(h.t.end || 'tight', .8); buzz(28); const v = h.t.var || 'th', a = sim[v], b = h.t.free ? a : Math.round(a / TAU) * TAU; tween(.35, k => { if (!h.t.key && S.turn === h) sim[v] = lerp(a, b, k); }).then(() => { if (S.turn !== h) return; dial.visible = false; S.turn = null; h.done(); }); }
 
+/* ---------- идёт само ----------
+   Палец прижат к детали и стоит, зажат пробел или нажата кнопка-помощь: качаем, подводим метки, проворачиваем и заводим за игрока.
+   Двигать самому можно по-прежнему, так быстрее */
+const SPINS = { rock: 1, align: 1, turn: 1, spin: 1 }, spins = () => S.rock && !S.rock.over || S.align && !S.align.over || S.turn && !S.turn.over || S.mode === 'start' && !L.start.touch;
+const spot = () => S.rock ? rockPx() : stage.px(local(S.align?.at || S.align?.hub || S.turn?.hub || V(...L.start.hub)));
+const pressed = () => !!(S.auto || S.key || S.act in SPINS && stage.clock - S.still.t > .3), aimOf = t => (t.win[0] + t.win[1]) / 2;
+function drive(dt) {
+  const on = pressed(); S.go = on ? Math.min(1, (S.go || 0) + dt * 5) : 0; if (!on) return; const v = dt * S.go, step = (d, m) => Math.sign(d) * Math.min(Math.abs(d), m);
+  if (S.rock) { if (!S.rock.over) { S.guide = null; S.rock.t0 = (S.rock.t0 || 0) + dt; rockBy((Math.floor(S.rock.t0 / .3) % 2 ? -1 : 1) * dt * 300); } }
+  else if (S.align) { if (S.align.set) alignTurn(-step(sim[S.align.key], 1.15 * v)); }
+  else if (S.turn) { const t = S.turn.t; S.guide = null; if (t.key) turnBy(step(aimOf(t) - sim[t.key], .42 * v) * TAU / t.pitch); else turnBy((t.dir || 1) * TAU * t.turns / clamp(t.turns * 1.5, 1.1, 3) * v); }
+  else if (S.mode === 'start') { const s = L.start; if (s.touch ? !S.auto && !S.key : false) return; S.guide = null; if (!s.touch && !s.flick) return sim.kick(v * 8); if ((S.beat = (S.beat || 0) - dt) < 0) { S.beat = s.flick ? .9 : .6; if (s.flick) play('flip', 1); sim.kick(1); } }
+}
+// Точка нажатия — в середине детали; если там метка, то на свободном месте рядом
+function freeSpot(A) {
+  const marks = A.a.marks.map(([id, m]) => { const o = P[id].obj; return stage.px(o.localToWorld(V(...(m || o.userData.mark)))); }), room = v => { const q = stage.px(local(v)); return Math.min(...marks.map(m => Math.hypot(m.x - q.x, m.y - q.y))); };
+  if (room(A.hub) > 40) return A.hub; const r = (A.a.guide || [0, 0, 1.1])[2] * .62; return [0, 1, 2, 3, 4, 5, 6, 7].map(i => onRing(A.hub, A.ax, i * TAU / 8, r)).reduce((a, b) => room(b) > room(a) ? b : a, A.hub);
+}
+// Что показать, пока палец не прижат: точку, куда нажать, и стрелку, куда крутится. Прижат — кольцо заполняется
+function showSpin() {
+  const on = spins(), wait = on && !pressed() && !(S.act in SPINS) && stage.settled, el = $('spot'), R = S.rock, A = S.align, H = S.turn;
+  el.className = wait ? '' : 'off'; if (on) { const q = spot(); el.style.transform = `translate(${q.x}px,${q.y}px)`; }
+  if (R) { R.p.ghost.visible = wait; R.p.gm.uniforms.k.value = .75 + Math.sin(stage.clock * 5) * .35; }
+  if (!wait || L.start.flick && S.mode === 'start') way.visible = false;
+  else if (!way.visible) {
+    if (R) { if (twists(R.t)) { const hub = R.t.hub ? V(...R.t.hub) : R.p.home.clone().add(R.p.m), far = Math.max(...corners(R.p).map(c => { c.sub(hub); return c.addScaledVector(R.ax, -c.dot(R.ax)).length(); })); putWay(hub, R.ax, clamp(far * .82, 60 / stage.ppu, 120 / stage.ppu), 0); } }
+    else if (A) { A.at = freeSpot(A); if (A.set) putWay(A.hub, A.ax, (A.a.guide || [0, 0, 1.1])[2], -Math.sign(sim[A.key])); }
+    else if (H) putWay(H.t.key ? H.hub : V(...(H.t.dial || H.t.hub)), H.ax, H.t.key ? 62 / stage.ppu : H.t.r, H.t.key ? Math.sign(aimOf(H.t) - sim[H.t.key]) : H.t.dir || 1);
+    else { const s = L.start; putWay(V(...s.dial), V(...(s.axis || [0, 0, 1])), s.dialR || s.r, s.dir || 1); }
+  }
+  wayUpdate();
+  const ring = on && pressed() && (R || A || H?.t.key), r = $('ring'); if (ring) { const q = spot(), k = R ? R.k / R.n : A ? 1 - Math.abs(sim[A.key] / A.a.off) : 1 - Math.abs(aimOf(H.t) - sim[H.t.key]) / Math.max(.01, Math.abs(aimOf(H.t) - (H.v0 ??= sim[H.t.key]))); r.style.opacity = 1; r.style.transform = `translate(${q.x}px,${q.y}px)`; r.style.setProperty('--w', 7); r.lastElementChild.style.strokeDashoffset = 339.3 * (1 - clamp(k, 0, 1)); }
+  else if (S.ring) r.style.opacity = 0; S.ring = !!ring;
+}
+
+/* ---------- кнопка-помощь: шаг не двигается — снизу появляется значок, он ставит деталь или доделывает начатое ---------- */
+const job = () => S.holds || S.align || S.turn || S.rock || (S.mode === 'start' ? L.start : S.mode === 'build' && !S.busy ? S.drag?.auto ? S.job : P[next()] : null) || null;
+const gain = () => S.holds ? S.holds.items.reduce((n, i) => n + i.prog, 0) : S.align ? S.align.set ? -Math.abs(sim[S.align.key]) : null : S.rock ? S.rock.k : S.turn ? S.turn.t.key ? -Math.abs(aimOf(S.turn.t) - sim[S.turn.t.key]) : S.turn.sum / (TAU * S.turn.t.turns) : S.mode === 'start' ? sim.progress() : placed();
+function helpUpdate(dt) {
+  const j = job(), el = $('help'); if (j !== S.job) { S.job = j; S.stuck = S.miss = 0; S.best = null; S.begun = S.offer = false; S.auto = null; }
+  const g = j && gain(); if (g != null && (S.best == null || g > S.best + .004)) { if (S.best != null) { S.stuck = 0; if (!S.begun) { S.begun = true; const t = S.align?.a.tip || S.turn?.t.tip || (S.mode === 'start' ? L.start.tip : ''); if (t && sub === HOLD) { sub = t; if (!subT) drawSub(t); } } } S.best = g; }
+  if (j) S.stuck += dt; if (j && (S.stuck > (S.helped ? 1 : S.mode === 'build' ? 12 : 6) || S.miss > 1)) S.offer = true;
+  const on = !!j && S.offer && !S.auto && !S.drag?.auto; if (on === el.hidden) { el.hidden = !on; if (on) el.dataset.at = S.mode === 'build' ? 'tray' : 'mid'; }
+  if (!on || S.mode === 'build' || !stage.settled) return;
+  // без лотка кнопка стоит посередине, а если под ней точка, на которую надо нажать, — отходит в сторону
+  const w = $('ui').offsetWidth, x0 = (stage.w - w) / 2, y = el.offsetTop + 28, X = { mid: x0 + w / 2, right: x0 + w - 44, left: x0 + 44 }, pts = S.holds ? group().map(holdPx) : [spot()], free = at => pts.every(q => Math.hypot(q.x - X[at], q.y - y) > 76);
+  if (!free(el.dataset.at)) el.dataset.at = Object.keys(X).find(free) || 'mid';
+}
+function help() {
+  if (!S.job || S.auto || S.drag || S.busy) return; initAudio(); buzz(10); S.hint++; S.helped = true; S.guide = null; save();
+  if (S.mode !== 'build') { S.auto = S.job; return; }
+  const p = P[next()], cell = p && S.cells[cellOf(p.id)]; if (!cell) return; const q = cellPx(cellOf(p.id)); grab(cell, q.x, q.y, false); S.drag.auto = { t: 0, x: q.x, y: q.y };
+}
+
 /* ---------- пуск ---------- */
 function readyToStart() {
-  const s = L.start; S.mode = 'start'; S.showGoal = 0; sim.stop(); sim.ready = true; look(s.view); say(s.task, s.tip); if (!s.touch) putDial(s.dial, s.dialR || s.r, V(...(s.axis || [0, 0, 1]))); startGuide(); save();
+  const s = L.start; S.mode = 'start'; S.showGoal = 0; sim.stop(); sim.ready = true; look(s.view); say(s.task, s.touch || s.flick ? s.tip : HOLD); if (!s.touch) putDial(s.dial, s.dialR || s.r, V(...(s.axis || [0, 0, 1]))); startGuide(); save();
 }
-function startGuide() { const s = L.start, h = V(...s.hub); S.guide = s.touch ? { hold: () => stage.px(local(V(...sim.aim()))) } : s.flick ? { a: () => bladePx(h, 2.5), b: () => bladePx(h, 3.6) } : { circle: a => ringAt(h, V(...(s.axis || [0, 0, 1])), a, s.r * .7), dir: s.dir || 1 }; }
+function startGuide() { const s = L.start, h = V(...s.hub); S.guide = s.touch ? { hold: () => stage.px(local(V(...sim.aim()))) } : s.flick ? { a: () => bladePx(h, 2.5), b: () => bladePx(h, 3.6) } : { hold: spot }; }
 const bladePx = (h, a) => stage.px(local(h.clone().add(V(Math.cos(a) * L.start.r * .75, Math.sin(a) * L.start.r * .75, 0))));
 function spinTo(x, y, t) {
   const s = L.start, q = around(x, y, V(...s.hub), V(...(s.axis || [0, 0, 1]))), da = wrap(q.a - S.spin.a), dt = Math.max(.004, (t - S.spin.t) / 1000); S.spin.a = q.a; S.spin.t = t; if (Math.abs(da) > .02) S.guide = null;
@@ -463,19 +535,18 @@ function readout(now) {
 const fill = i => i.style.setProperty('--p', `calc(${(i.value - i.min) / (i.max - i.min)} * (100% - 38px) + 19px)`);
 
 /* ---------- подсказка ---------- */
+function spotGuide() { S.guide = { hold: spot }; }
 function hint(byPlayer) {
   if (S.mode === 'run') return sim.teach?.();
   S.idle = 0; look(S.view, false, S.focus);
   if (S.mode === 'build' && !S.drag) { const p = P[next()]; if (!p) return; if (byPlayer && P[L.order[0]].placed) { S.hint++; save(); } look(p.def.view, false, p); guideTo(p, true); }
-  else if (S.mode === 'holds') { const i = group()[0]; S.guide = S.holds.tool === 'hand' ? ringGuide(() => holdPx(i)) : { hold: () => holdPx(i) }; } else if (S.mode === 'align') guideGear(); else if (S.mode === 'rock') rockGuide(); else if (S.mode === 'turn') { const h = S.turn; S.guide = E.upright && !h.t.key ? { circle: a => ringAt(h.hub, h.ax, a, h.t.r * .72), dir: h.t.dir || 1 } : ringGuide(() => stage.px(local(h.hub)), h.t.key ? 58 : Math.min(120, h.t.r * .72 * stage.ppu)); } else if (S.mode === 'start') startGuide();
+  else if (S.mode === 'holds') S.guide = { hold: () => holdPx(group()[0]) }; else if (S.mode in { align: 1, rock: 1, turn: 1 }) spotGuide(); else if (S.mode === 'start') startGuide();
 }
 function guideUpdate() {
   const g = S.guide, el = $('finger'); if (!g || S.mode === 'title' || !stage.settled) { el.style.opacity = 0; return; }
   if (g.until < stage.clock) { g.p.ghost.visible = false; S.guide = null; return; }
-  const len = g.circle ? 1300 : 2000, k = performance.now() % len / len; let q, o = 1, s = 1;
-  if (g.circle) q = g.circle(k * TAU * g.dir);
-  else if (g.sway) { const c = g.sway(); q = { x: c.x + Math.sin(k * TAU) * 46, y: c.y }; s = .92; }
-  else if (g.hold) { q = g.hold(); s = k < .2 ? 1.3 - k * 2 : k > .8 ? .9 + (k - .8) * 2 : .9; }
+  const k = performance.now() % 2000 / 2000; let q, o = 1, s = 1;
+  if (g.hold) { q = g.hold(); s = k < .2 ? 1.3 - k * 2 : k > .8 ? .9 + (k - .8) * 2 : .9; }
   else { const a = g.a(), b = g.b(), u = EZ.io(clamp((k - .12) / .6, 0, 1)); q = { x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u) }; o = k < .1 ? k * 10 : k > .85 ? (1 - k) / .15 : 1; if (g.p && !g.p.placed) { g.p.ghost.visible = true; g.p.gm.uniforms.k.value = .55 + .5 * u; } }
   el.style.opacity = o; el.style.transform = `translate(${q.x}px,${q.y}px) scale(${s})`;
 }
@@ -487,7 +558,7 @@ const unbolt = p => { p.bolts.forEach(b => b.removeFromParent()); p.bolts = []; 
 function strip(p) { p.placed = false; unbolt(p); p.obj.removeFromParent(); p.obj.quaternion.identity(); p.ghost.visible = false; }
 function whole(on) {       // собранный мотор: работает или стоит
   S.run++; tweens.clear(); clearHand();      // всё, что начато до выхода, дальше не идёт
-  holdStop(); hush(); S.showGoal = 0; S.tray = -1; S.busy = 0; S.holds = S.align = S.turn = S.rock = S.guide = S.drag = S.work = null; $('marks').replaceChildren(); dial.visible = false; S.xrayGoal = 0;
+  holdStop(); hush(); S.showGoal = 0; S.tray = -1; S.busy = 0; S.holds = S.align = S.turn = S.rock = S.guide = S.drag = S.work = null; $('marks').replaceChildren(); dial.visible = way.visible = false; S.xrayGoal = 0; S.key = false;
   for (const p of Object.values(P)) strip(p); sim.reset(); complete(); if (on) sim.run();
 }
 const time = m => m < 60 ? `${m}\u00a0min` : `${Math.floor(m / 60)}\u00a0h${m % 60 ? `\u00a0${m % 60}\u00a0min` : ''}`;
@@ -541,13 +612,13 @@ root.addEventListener('pointerdown', e => {
   if (S.drag) return;                                                        // второй палец крутит двигатель, пока первый держит деталь
   if (ptr.size === 2 && S.act === 'play' && S.play?.tap) { S.play.up(false); S.play = null; for (const k of ptr.keys()) if (k !== e.pointerId) ptr.delete(k); }      // печать двумя пальцами: вторая клавиша — это клавиша, а не щипок
   if (ptr.size === 2) { const [a, b] = [...ptr.values()]; gap = Math.hypot(a.x - b.x, a.y - b.y); if (S.act === 'hold') holdStop(); S.play?.up(true); S.play = S.spin = S.press = null; S.act = 'pinch'; return; } if (ptr.size > 1) return;
-  Object.assign(S, { act: 'orbit', id: e.pointerId, x0: x, y0: y, t0: e.timeStamp, moved: false }); stage.halt();
+  Object.assign(S, { act: 'orbit', id: e.pointerId, x0: x, y0: y, t0: e.timeStamp, moved: false, still: { t: stage.clock, x, y } }); stage.halt();
   const cell = cellAt(x, y);
   if (S.mode === 'intro') S.fast = true;
   else if (cell && !S.busy) { S.act = 'part'; S.press = { cell, touch: e.pointerType !== 'mouse' }; buzz(5); }
   else if (S.mode === 'holds' && S.holds) { const i = closest(group(), x, y, reach()); if (i) { S.act = 'hold'; S.last = null; holdStart(i); } }
   else if (S.mode === 'align' && S.align) { const A = S.align; if (near(x, y, A.hub, A.a.reach || 2.1)) { S.act = 'align'; if (stage.away(A.a.view) > .8) look(A.a.view); A.last = around(x, y, A.hub, A.ax).a; } }
-  else if (S.mode === 'rock' && S.rock) { const q = rockPx(); if (Math.hypot(q.x - x, q.y - y) < Math.max(150, Math.min(stage.w, stage.h) * .2)) { S.act = 'rock'; S.rock.x = x; if (stage.away(S.rock.t.view || S.rock.p.def.view) > .8) look(S.rock.t.view || S.rock.p.def.view); } }
+  else if (S.mode === 'rock' && S.rock) { const q = rockPx(); if (Math.hypot(q.x - x, q.y - y) < Math.max(150, Math.min(stage.w, stage.h) * .2)) { S.act = 'rock'; S.rock.x = x; S.rock.y = y; if (stage.away(S.rock.t.view || S.rock.p.def.view) > .8) look(S.rock.t.view || S.rock.p.def.view); } }
   else if (S.mode === 'turn' && S.turn) { const h = S.turn; if (near(x, y, h.hub, h.reach)) { S.act = 'turn'; if (stage.away(h.t.view) > .8) look(h.t.view); h.last = around(x, y, h.hub, h.ax).a; } }
   else if (sim.touch && (S.mode === 'run' || S.mode === 'start' && L.start.touch)) { const g = sim.touch(x, y, palm); if (g) { S.act = g.orbit ? 'orbit' : 'play'; S.play = g; } }
   else if (S.mode === 'start' && !L.start.touch) { const s = L.start, h = V(...s.hub); if (near(x, y, h, s.r * 1.15)) { S.act = 'spin'; if (stage.away(s.view) > .8) look(s.view); S.spin = { a: around(x, y, h, V(...(s.axis || [0, 0, 1]))).a, t: e.timeStamp }; } }
@@ -557,14 +628,14 @@ root.addEventListener('pointermove', e => {
   if (!p) return; const x = e.clientX, y = e.clientY, dx = x - p.x, dy = y - p.y, dt = clamp((e.timeStamp - p.t) / 1000, .004, .05); Object.assign(p, { x, y, t: e.timeStamp });
   if (S.act === 'pinch') { if (ptr.size < 2) return; const [a, b] = [...ptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y); stage.zoomBy(gap / Math.max(1, d)); gap = d; stage.orbit(dx / 2, dy / 2, dt); return; }
   if (e.pointerId !== S.id) { if (S.drag) stage.orbit(dx, dy, dt); return; }
-  const far = Math.hypot(x - S.x0, y - S.y0); S.moved ||= far > 8;
-  if (S.drag) { S.drag.x = x; S.drag.y = y; }
+  const far = Math.hypot(x - S.x0, y - S.y0); S.moved ||= far > 8; if (Math.hypot(x - S.still.x, y - S.still.y) > 6) S.still = { t: stage.clock, x, y };
+  if (S.drag) { if (!S.drag.auto) { S.drag.x = x; S.drag.y = y; } }
   else if (S.act === 'part' && S.press) { if (far > 9) { const { cell, touch } = S.press; S.press = null; if (ready(cell.id)) grab(cell, x, y, touch); else { refuse(cell); S.act = 'spent'; } } }
   else if (S.act === 'orbit') { if (S.moved) { stage.orbit(dx, dy, dt); S.turned = stage.clock; } }
   else if (S.act === 'hold') {     // палец ходит по кругу — ключ крутится быстрее
     const i = S.holds?.act || S.holds?.next; if (!i) return; const q = holdPx(i), r = Math.hypot(x - q.x, y - q.y), a = Math.atan2(y - q.y, x - q.x); if (r > 15 && S.last?.i === i) S.twirl += Math.min(.8, Math.abs(wrap(a - S.last.a))); S.last = r > 15 ? { i, a } : null;
   }
-  else if (S.act === 'rock' && S.rock) { rockBy(x - S.rock.x); S.rock.x = x; }
+  else if (S.act === 'rock' && S.rock) { rockBy(rockMove(x - S.rock.x, y - S.rock.y)); if (S.rock) { S.rock.x = x; S.rock.y = y; } }
   else if (S.act === 'align' && S.align) { const A = S.align, a = around(x, y, A.hub, A.ax).a; alignTurn(wrap(a - A.last)); A.last = a; }
   else if (S.act === 'turn' && S.turn) { const h = S.turn, a = around(x, y, h.hub, h.ax); if (a.r > 12) { turnBy(clamp(wrap(a.a - h.last), -.7, .7)); h.last = a.a; } }
   else if (S.act === 'spin' && S.spin) spinTo(x, y, e.timeStamp);
@@ -572,7 +643,7 @@ root.addEventListener('pointermove', e => {
 });
 function up(e) {
   if (!ptr.delete(e.pointerId)) return; initAudio(); stage.letGo(); if (S.act === 'pinch') { if (!ptr.size) S.act = null; return; } if (e.pointerId !== S.id) return;
-  const cell = S.press?.cell; S.press = null; if (S.drag) { dragUpdate(1 / 60); drop(); } if (S.act === 'hold') holdStop(); if (S.play) { S.play.up(S.moved || e.type !== 'pointerup'); S.play = null; }
+  const cell = S.press?.cell; S.press = null; if (S.drag && !S.drag.auto) { dragUpdate(1 / 60); drop(); } if (S.act === 'hold') holdStop(); if (S.play) { S.play.up(S.moved || e.type !== 'pointerup'); S.play = null; }
   if (cell && e.type === 'pointerup') { cell.hop = 1; const p = P[cell.id]; play(p.def.take || (p.def.heavy ? W.heavy : W.take), .4); note(p.def.name); if (ready(cell.id)) { if (stage.away(p.def.view) > .75) look(p.def.view, false, p); pulse(p); } }
   else if (S.act === 'orbit' && !S.moved) { if (e.timeStamp - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40) { look(S.view, false, S.focus); lastTap.t = 0; } else lastTap = { t: e.timeStamp, x: e.clientX, y: e.clientY }; }
   S.spin = null; S.act = null;
@@ -584,7 +655,7 @@ root.addEventListener('touchmove', e => { if (!e.target.closest('input,.strip,.l
 
 addEventListener('keydown', e => {
   if (e.target.closest?.('button,input,dialog')) return; const k = e.key;
-  if (k === ' ' || k === 'Enter') { e.preventDefault(); S.key = true; if (S.mode === 'holds' && S.holds && !S.holds.act && !S.holds.next) holdStart(group()[0]); else if (S.mode === 'turn') turnBy(.5 * (S.turn?.t.dir || 1)); else if (S.mode === 'start' && !e.repeat) { S.guide = null; if (L.start.flick) play('flip', 1); sim.kick(L.start.flick ? 1 : 1.5); } }
+  if (k === ' ' || k === 'Enter') { e.preventDefault(); S.key = true; if (S.mode === 'holds' && S.holds && !S.holds.act && !S.holds.next) holdStart(group()[0]); }
   const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k]; if (d) { e.preventDefault(); if (S.mode === 'align' && d[0]) alignTurn(-d[0] * .06); else if (S.mode === 'rock' && d[0]) rockBy(d[0] * 40); else if (S.mode === 'turn' && d[0]) turnBy(-d[0] * .3); else { stage.orbit(d[0] * 22, d[1] * 22); stage.letGo(); } }
 });
 addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') { S.key = false; if (S.holds && S.act !== 'hold') holdStop(); } });
@@ -593,7 +664,7 @@ addEventListener('resize', () => { layout(); if (S.mode === 'run') panel.fit(); 
 /* ---------- кнопки ---------- */
 const panel = sheet($('sheet'), () => layout()), on = (id, f) => $(id).addEventListener('click', f); menu($('more'), $('menu'));
 on('play', () => { const need = before(E); if (need) { initAudio(); play('rail', .5); toTitle(need.id); } else if (purse.built.has(E.id) && !partway()) { initAudio(); toRun(); } else begin(partway()); });
-on('fresh', async () => { if (purse.built.has(E.id)) { initAudio(); toRun(); } else if (await confirm('Start over?', W.apart, 'Start Over')) begin(false); }); on('hint', () => hint(true)); on('garage', () => leave()); on('home', () => leave(after));
+on('fresh', async () => { if (purse.built.has(E.id)) { initAudio(); toRun(); } else if (await confirm('Start over?', W.apart, 'Start Over')) begin(false); }); on('hint', () => hint(true)); on('help', help); on('garage', () => leave()); on('home', () => leave(after));
 function leave(id) { save(); initAudio(); toTitle(id); }
 on('restart', async () => { if (await confirm('Start over?', W.apart, 'Start Over')) begin(false); });
 on('sound', () => { initAudio(); setMuted(!isMuted()); store.set({ mute: isMuted() }); drawSound(); });
@@ -617,7 +688,7 @@ function tick(dt) {
   S.show += (S.showGoal - S.show) * (1 - Math.exp(-dt * 10)); stage.hand.position.y = (S.show - 1) * 2.2;
   if (S.mode !== 'intro') sim.step(dt); sim.pose(dt);
   if (S.mode === 'title' && !calm && S.act !== 'orbit' && !(stage.clock - S.turned < 3)) { if (stage.auto) stage.goal.az += dt * .16; else { stage.goal.az = stage.view.az; stage.goal.el = .35; stage.auto = true; } }
-  stage.update(dt); handUpdate(dt); dragUpdate(dt); holdsUpdate(dt); alignUpdate(); rockUpdate(dt); turnUpdate(dt); guideUpdate();
+  stage.update(dt); handUpdate(dt); dragUpdate(dt); holdsUpdate(dt); alignUpdate(); rockUpdate(dt); turnUpdate(dt); drive(dt); helpUpdate(dt); showSpin(); guideUpdate();
   for (const s of smoke) if (s.visible) { const u = s.userData; u.t += dt; const k = u.t / u.life; if (k >= 1) { s.visible = false; continue; } s.position.addScaledVector(u.v, dt); u.v.multiplyScalar(1 - dt * 1.3); s.scale.setScalar(u.size * (.35 + k * 1.7)); s.material.opacity = .42 * (1 - k); }
   if (E.xray && (S.xray !== S.xrayGoal || S.xray)) { S.xray = clamp(S.xray + (S.xrayGoal ? dt : -dt) * 2.5, 0, 1); for (const n of [].concat(E.xray)) { const m = EM[n], clear = S.xray > 0; if (m.transparent !== clear) { m.transparent = clear; m.needsUpdate = true; } m.opacity = 1 - S.xray * .8; m.depthWrite = S.xray < .5; } }
   glow.material.opacity = (sim.flash || 0) * (E.glowAlways ? 1 : S.xray); M.mark.emissiveIntensity = S.mode === 'align' ? .9 + Math.sin(stage.clock * 7) * .1 : .4;
@@ -631,4 +702,4 @@ setMuted(!!store.get().mute); drawSound(); const got = purse.tick(); purse.save(
 { const ids = CFG.engines.map(e => e.id), pick = store.get().pick; toTitle(purse.ready ? purse.next.id : ids.includes(pick) && !before(CFG.engines[ids.indexOf(pick)]) ? pick : CFG.engines.find(e => !purse.built.has(e.id) && !before(e))?.id || ids[0]); if (got > 0) note(`While you were away: ${plural(got, 'coin', 'coins')}`); }
 stage.update(0); document.fonts?.ready.then(layout); requestAnimationFrame(frameLoop);
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ go: ['build', 'holds', 'align', 'turn', 'start'].includes(S.mode) })); hot?.ready?.(d => { if (d?.go && shelf.get('cur')) begin(true); });
-window.game = { render: () => stage.render(S.show), next, S, E, P, sim, engine, stage, dock, purse, heard, slotPx, cellPx, cellOf, holdPx, group, gearPx, bladePx, around, palm, fingerFor, LEVEL: L, tick, lite, local, toTitle, V, drawTitle };   // для отладки и автотестов
+window.game = { render: () => stage.render(S.show), next, S, E, P, sim, engine, stage, dock, purse, heard, slotPx, cellPx, cellOf, holdPx, group, spot, corners, around, palm, fingerFor, LEVEL: L, tick, lite, local, toTitle, V, drawTitle };   // для отладки и автотестов

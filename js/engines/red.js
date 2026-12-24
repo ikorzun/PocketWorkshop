@@ -328,7 +328,7 @@ const LEVEL = {
     { id: 'fuel', tool: 'fuel', time: 2.4, task: 'Pour in the gas', tip: 'Press on the filler neck', on: (s, P, k) => P.tank.obj.userData.setFuel(k), view: { az: -26, el: 18, r: 4.2, t: [6, 3, .8] }, points: [{ p: [6.75, 3.12, .7], d: [0, 1, 0] }] },
   ],
   won: ['It runs!', 'One spark, then it coasts on its own'],
-  start: { task: 'Spin the flywheel', tip: 'Move your finger in a circle, faster', more: 'It’s catching, faster', hub: [CX, CY, G.ZF], dial: [CX, CY, G.ZF + .3], r: 3.12, dir: 1, view: { az: 14, el: 10, r: 4.3, t: [CX, CY, G.ZF] } },
+  start: { task: 'Spin the flywheel', tip: 'Faster, until it catches', more: 'It’s catching, faster', hub: [CX, CY, G.ZF], dial: [CX, CY, G.ZF + .3], r: 3.12, dir: 1, view: { az: 14, el: 10, r: 4.3, t: [CX, CY, G.ZF] } },
 };
 
 /* ---------- кинематика и работа ---------- */

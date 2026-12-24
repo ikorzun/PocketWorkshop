@@ -22,6 +22,8 @@ The shelf runs from the easiest build to the hardest. The first two machines are
 
 Parts go together in the order and direction the real ones do. You drag them in, tap them down, wiggle gears until the teeth meet and drive every screw.
 
+Anything that turns also turns by itself while you press and hold it. If a step doesn't move for a while, a wand button appears at the bottom and does it for you.
+
 ## Run it locally
 
 No build step. Any static server works:
@@ -46,6 +48,8 @@ MOUSE=1 tools/run.sh node tools/play.mjs /tmp/v8 v8 1440 780 none   # the same w
 tools/run.sh node tools/resume.mjs /tmp v8                     # continue after closing the game
 tools/run.sh node tools/tests/chain.mjs /tmp/chain 402 654    # which machines are open and when the next one opens
 tools/run.sh node tools/tests/enig.mjs /tmp/enig 393 852       # check that Enigma really encrypts
+tools/run.sh node tools/tests/help.mjs                         # press and hold, the wand button, keyboard
+tools/run.sh node tools/tests/auto.mjs /tmp/auto hold v8 393 852   # build by pressing and holding only (or help: by the wand only)
 tools/run.sh node tools/audit/run.mjs enigma                   # look for parts and tools passing through parts
 ```
 

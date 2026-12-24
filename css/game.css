@@ -57,6 +57,12 @@ body[data-screen=run] #app::before{opacity:0}      /* заголовка нет 
 #dock{position:absolute;left:12px;right:12px;bottom:calc(var(--low) + 3px);height:clamp(92px,14.5vh,132px);display:flex}
 #dock button{flex:1 1 0;border-radius:26px}
 
+/* помощь: появляется, когда шаг не двигается. Над лотком — справа, без лотка — внизу посередине */
+#help{position:absolute;left:50%;margin-left:-28px;bottom:calc(var(--low) + 8px);width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--blue);color:#fff;box-shadow:0 0 0 .5px rgba(0,60,140,.35),0 8px 24px rgba(0,136,255,.32),inset 0 1px .5px rgba(255,255,255,.6),inset 0 -1px .5px rgba(255,255,255,.25);transition:transform .3s var(--spring);animation:arrive .5s var(--spring);z-index:2}
+#help svg{width:1.7rem;height:1.7rem}#help:active{transform:scale(1.1)}#help::before{content:"";position:absolute;inset:-6px;border-radius:50%}
+#help[data-at=tray]{left:auto;right:16px;bottom:calc(var(--low) + clamp(92px,14.5vh,132px) + 11px)}#help[data-at=left]{left:16px;margin:0}#help[data-at=right]{left:auto;right:16px}
+@keyframes arrive{from{transform:scale(.2);opacity:0}}
+
 /* гараж: три мотора над кнопкой */
 #bays{position:absolute;left:20px;right:20px;bottom:calc(var(--low) + 72px);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
 #bays button{display:grid;justify-items:center;gap:2px;padding:8px 4px 9px;border-radius:26px;transition:transform .3s var(--spring),background .25s}
@@ -125,9 +131,10 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.25);background:
 #ask h2{font-size:1rem;font-weight:600}#ask p{font-size:.882rem;color:var(--label2);margin:2px 0 18px}
 #ask button{display:block;width:100%;min-height:50px;border-radius:25px;background:var(--fill);font-weight:600;margin-top:8px}#ask button:active{background:rgba(120,120,128,.3)}
 
-#marks i{position:absolute;left:0;top:0}
-#marks i::after{content:"";position:absolute;left:-15px;top:-15px;box-sizing:border-box;width:30px;height:30px;border-radius:50%;border:3px solid var(--blue);background:rgba(0,136,255,.16);box-shadow:0 0 0 1.5px rgba(255,255,255,.9);animation:beat 1.3s infinite ease-in-out}
-#marks .off::after{display:none}
+#marks i,#spot{position:absolute;left:0;top:0;pointer-events:none}
+#marks i::after,#spot::after{content:"";position:absolute;left:-15px;top:-15px;box-sizing:border-box;width:30px;height:30px;border-radius:50%;border:3px solid var(--blue);background:rgba(0,136,255,.16);box-shadow:0 0 0 1.5px rgba(255,255,255,.9);animation:beat 1.3s infinite ease-in-out}
+#marks .off::after,#spot.off::after{display:none}
+#marks .aim::after{animation:none;left:-12px;top:-12px;width:24px;height:24px;background:none}
 @keyframes beat{50%{transform:scale(1.28);opacity:.65}}
 #ring{position:absolute;left:-62px;top:-62px;width:124px;height:124px;opacity:0;pointer-events:none}
 #ring circle{fill:none;stroke:rgba(120,120,128,.24);stroke-width:var(--w,7)}
@@ -139,9 +146,9 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.25);background:
 
 @media(min-width:900px) and (min-height:480px) and (orientation:landscape){[data-screen=run] #ui{max-width:none}#sheet{left:auto;right:16px;bottom:16px;width:400px}}
 /* большое окно: лоток крупнее, полка показывает все модели сразу */
-@media(min-width:700px) and (min-height:560px){#dock{left:50%;right:auto;width:min(680px,100vw - 48px);transform:translateX(-50%);height:clamp(116px,17vh,190px)}#bays.strip{left:50%;right:auto;width:min(1052px,100vw);transform:translateX(-50%)}}
+@media(min-width:700px) and (min-height:560px){#dock{left:50%;right:auto;width:min(680px,100vw - 48px);transform:translateX(-50%);height:clamp(116px,17vh,190px)}#help[data-at=tray]{bottom:calc(var(--low) + clamp(116px,17vh,190px) + 11px)}#bays.strip{left:50%;right:auto;width:min(1052px,100vw);transform:translateX(-50%)}}
 @media(max-height:700px){#bays{--pic:52px}#bays img{height:52px}[data-screen=title] #head{top:calc(var(--t) + 44px)}}
-@media(max-height:480px){[data-screen=title] #head{top:16px}#bays{max-width:280px;margin-left:auto;gap:4px}#bays{--pic:44px}#bays img{height:44px}[data-screen=title] #ui{max-width:none}#coins{right:auto;left:20px;top:auto;bottom:16px}#dock{height:84px}#begin{max-width:280px;margin-left:auto}#sheet{max-width:384px;margin-left:auto}[data-screen=run] #ui{max-width:none}}
+@media(max-height:480px){[data-screen=title] #head{top:16px}#bays{max-width:280px;margin-left:auto;gap:4px}#bays{--pic:44px}#bays img{height:44px}[data-screen=title] #ui{max-width:none}#coins{right:auto;left:20px;top:auto;bottom:16px}#dock{height:84px}#help[data-at=tray]{bottom:calc(var(--low) + 95px)}#begin{max-width:280px;margin-left:auto}#sheet{max-width:384px;margin-left:auto}[data-screen=run] #ui{max-width:none}}
 @media(prefers-reduced-transparency:reduce){.glass{--glass:#f7f7f9!important;-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media(prefers-contrast:more){:root{--blue:#1e6ef4;--red:#e9152d;--green:#008932;--label2:rgba(40,40,46,.9);--edge:rgba(0,0,0,.5)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,*::backdrop{animation:none!important;transition-duration:.01s!important}}

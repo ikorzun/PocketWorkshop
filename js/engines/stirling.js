@@ -123,11 +123,11 @@ const LEVEL = {
   service: [
     { tool: 'oil', time: .75, task: 'Add a drop of oil', tip: 'Leave the piston alone, it runs dry', view: { az: -26, el: 26, r: 5, t: at(20, 108, 8) }, points: [{ p: at(0, 87, 17), d: [0, 1, 0] }, { p: at(32, 139.5, 0), d: [0, 1, 0] }] },
     { tool: 'match', time: 1.5, task: 'Light the candle', tip: 'Press on the wick', view: hot, points: [{ p: at(106, 53.2, 0), d: [0, 1, 0] }], on: (s, P, k) => { if (k > .7) s.lit = true; } },
-    { turn: { key: 'flame', pitch: .24, win: [.53, .69], hub: at(106, 43, 0), axis: [0, 1, 0], r: 2.1, reach: 2.9, tick: 'tooth', end: 'mesh', task: 'Raise the flame', tip: 'Turn the cup, leave 3 mm to the glass', good: 'That’s it, 3 mm from the glass', view: hot },
+    { turn: { key: 'flame', pitch: .24, win: [.53, .69], hub: at(106, 43, 0), axis: [0, 1, 0], r: 2.1, reach: 2.9, tick: 'tooth', end: 'mesh', task: 'Raise the flame', tip: 'Leave 3 mm to the glass', good: 'That’s it, 3 mm from the glass', view: hot },
       then: (s, tween, say) => { say('Heating up', 'The glass is getting hot'); return tween(2.6, k => { s.heat = k; }); } },
   ],
   won: ['It’s alive!', 'No fuel, just heat'], wonTitle: 'It’s alive!',
-  start: { task: 'Push the flywheel', tip: 'Move your finger in a circle', hub: wheel, dial: at(0, SHAFT, 46), r: 2.62, dir: 1, view: { az: -14, el: 10, r: 4.6, t: at(12, 84, 30) } },
+  start: { task: 'Push the flywheel', tip: 'Give it a push, heat does the rest', hub: wheel, dial: at(0, SHAFT, 46), r: 2.62, dir: 1, view: { az: -14, el: 10, r: 4.6, t: at(12, 84, 30) } },
 };
 
 /* ---------- кинематика и работа ---------- */
