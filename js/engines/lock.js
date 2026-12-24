@@ -171,13 +171,13 @@ class Sim {
   }
   say(t, s = 2.6) { this.msg = { t, left: s }; }
   lock() { if (this.auto || this.wait) return; if (this.door > .5) { this.doorGoal = 0; this.spin = true; this.b.look(true); } else if (!this.doorGoal) { this.auto = 1; } }
-  renew() { if (this.door < .5) return this.say('Open the safe first. The secret is changed from the inside'); this.secret(fresh()); this.ws = this.code.map(x => x + 100); this.b.sound('mesh', .8); this.b.buzz(20); this.say(`New secret: ${this.code.join(' – ')}. Remember it and lock the safe`, 9); }
+  renew() { if (this.door < .5) return this.say('Open it first: the secret is set from inside'); this.secret(fresh()); this.ws = this.code.map(x => x + 100); this.b.sound('mesh', .8); this.b.buzz(20); this.say(`New secret: ${this.code.join(' – ')}. Remember it and lock the safe`, 9); }
   teach() { this.say(`Psst: ${this.code.join(' – ')}`, 5); }
   read() { const s = this.seq, n = mod(Math.round(this.c)), moved = Math.abs(this.c - s.from) > 1.5; return [['Dial', String(n)], ['Turning', moved ? s.dir > 0 ? 'Left' : 'Right' : '–'], ['Full turns', String(Math.floor(this.turns() + .02))]]; }
   lesson() {
-    if (this.msg) return this.msg.t; if (this.door > .02 || this.wait) return 'It’s open! Nobody else has seen this ruby. Lock it again or set a new secret';
-    const s = this.seq, T = this.turns(), L = ['Turn left. Pass the first number three times and stop on it the fourth time', 'Turn right. Pass the second number twice and stop on it the third time', 'Turn left. Pass the third number once and stop on it the second time', 'Turn right until the dial stops'];
-    if (s.stage === 3 && !this.hook && T > 1.15) return 'Not the right numbers. Start again: four turns to the left'; if (s.stage === 0 && s.dir < 0 && T > .1) return 'Start to the left: four turns, stop on the first number'; return L[s.stage];
+    if (this.msg) return this.msg.t; if (this.door > .02 || this.wait) return 'It’s open! Nobody else has seen this ruby';
+    const s = this.seq, T = this.turns(), L = ['Left. Stop on the first number the 4th time', 'Right. Stop on the second number the 3rd time', 'Left. Stop on the third number the 2nd time', 'Right, until the dial stops'];
+    if (s.stage === 3 && !this.hook && T > 1.15) return 'Wrong numbers. Start again: four turns left'; if (s.stage === 0 && s.dir < 0 && T > .1) return 'Go left first: four turns to the first number'; return L[s.stage];
   }
 
   step(dt) {
@@ -203,5 +203,5 @@ export const lock = {
   id: 'lock', short: 'Safe', words: { apart: 'The safe will come apart into pieces.', go: 'Open It', take: 'wpick', heavy: 'steel' }, name: 'Secret Safe', about: 'Three-wheel combination lock', price: 0, rate: 0, looks, glow: at(0, -20, -60), glowAlways: true,
   level: LEVEL, make: (id, M) => MAKE[id](M), home: HOME, Sim, xray: ['doorS', 'caseZ', 'dialB', 'knob', 'ringS', 'safe', 'velvet'], body: { c: at(0, 0, -40), w: 8.6, d: 7, low: 6.6 },
   sounds: 'tap base brass hit glass case mesh thin compress wwheel ring wbezel rail steel wtight lid pulley pillar cap coin wrong tight wscrew wtick ltick lpick ldrop lbolt lopen lclose'.split(' '), note: 'Lever, nose and wheel pack drawn after US patent 4,905,490',
-  controls: [{ label: 'X-ray' }, { label: 'New secret', act: s => s.renew() }, { label: 'Lock it', act: s => s.lock(), get: s => s.door > .02 || s.doorGoal ? 'Close and lock' : 'Scramble the dial' }],
+  controls: [{ label: 'X-ray' }, { label: 'New secret', act: s => s.renew() }, { label: 'Lock it', act: s => s.lock(), get: s => s.door > .02 || s.doorGoal ? 'Close it' : 'Scramble' }],
 };

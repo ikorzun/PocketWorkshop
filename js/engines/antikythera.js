@@ -181,7 +181,7 @@ class Sim {
   go(jd) { this.from = this.yr; this.goal = (jd - JD0) / YEAR; this.t = 0; this.long = clamp(1.2 + Math.abs(this.goal - this.yr) * 1.6, 1.4, 4.5); this.hold = 0; }
   skip() { this.go((this.goal != null ? eclipse(JD0 + this.goal * YEAR + 1) : this.next).jd + .02); }
   turn() { this.back ^= 1; this.b.look(this.back ? { ...LEVEL.play, az: 167, t: at(3, mid + 3, 0) } : true); this.b.sound('flip', .35); }
-  teach() { this.msg = { t: this.back ? 'Σ marks a lunar eclipse, Η a solar one. The pattern repeats every 223 months' : 'Drag the outer ring to turn the year. The Moon runs 13 times faster', left: 7 }; }
+  teach() { this.msg = { t: this.back ? 'Σ marks a lunar eclipse, Η a solar one' : 'Drag the outer ring to turn the year', left: 7 }; }
   read() { return [['Date', date(this.jd)], ['Moon', phase(sky(this.jd).moon - sky(this.jd).sun)]]; }
   lesson() { return this.msg ? this.msg.t : `Next: ${titled(this.next).toLowerCase()} on ${date(this.next.jd)}`; }
 
@@ -212,5 +212,5 @@ class Sim {
 export const antikythera = {
   id: 'antikythera', short: 'Antikythera', words: { apart: 'The mechanism will come apart into pieces.', go: 'Turn the sky', take: 'brass', heavy: 'brass' }, name: 'Antikythera', about: 'A 2,000-year-old computer', price: 0, rate: 0, looks, level: LEVEL, make: (id, M) => MAKE[id](M), home: HOME, Sim, xray: ['walnutA', 'antF', 'antR'], body: { c: at(0, mid, 0), w: 4.8, d: 1.8, low: 4.3 },
   sounds: 'brass camgear mesh rail base thin wbezel tooth pillar wood flip tap gong agear wrong tight'.split(' '), note: 'Gear teeth after CT scans of the original. Eclipses computed with Meeus’s formulas',
-  controls: [{ label: 'Speed', min: 0, max: 40, step: .5, value: 8, set: (s, x) => { s.speed = x; s.hold = 0; } }, { label: 'X-ray' }, { label: 'Next eclipse', act: s => s.skip() }, { label: 'Side', act: s => s.turn(), get: s => s.back ? 'See the front' : 'See the back' }, { label: 'Back to today', act: s => s.go(toJD(Date.now())) }],
+  controls: [{ label: 'Speed', min: 0, max: 40, step: .5, value: 8, set: (s, x) => { s.speed = x; s.hold = 0; } }, { label: 'X-ray' }, { label: 'Next eclipse', act: s => s.skip() }, { label: 'Flip it', act: s => s.turn() }, { label: 'Today', act: s => s.go(toJD(Date.now())) }],
 };

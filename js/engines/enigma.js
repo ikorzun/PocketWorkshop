@@ -168,8 +168,8 @@ class Sim {
   }
   fresh(pos) { this.auto = null; this.release(); this.typed = this.out = ''; if (pos) { pos.forEach((x, i) => { const d = ((x - this.code.pos[i] + 39) % 26) - 13; this.ang[i] += d * A26; }); this.code.pos = [...pos]; } this.start = [...this.code.pos]; }
   decode() { if (this.auto) { this.auto = null; this.release(); return; } if (!this.out) { this.msg = { t: 'Type something first', left: 3 }; return; } const text = this.out.slice(0, 40), was = this.typed.slice(0, 40), all = this.start; this.fresh(all); this.b.sound('erotor', .7); this.auto = { text, was, i: 0, t: .8 }; }
-  shuffle() { this.fresh([0, 1, 2].map(() => Math.floor(Math.random() * 26))); this.b.sound('erotor', .8); this.msg = { t: `New start: ${this.start.map(L).join(' ')}. Anyone who knows it can read you`, left: 6 }; }
-  teach() { this.msg = { t: 'Press one key twice. The rotors moved, so the answer is new', left: 7 }; }
+  shuffle() { this.fresh([0, 1, 2].map(() => Math.floor(Math.random() * 26))); this.b.sound('erotor', .8); this.msg = { t: `New secret key: ${this.start.map(L).join(' ')}`, left: 6 }; }
+  teach() { this.msg = { t: 'Press a key twice: the answer changes', left: 7 }; }
   read() { return [['You type', tail(this.typed)], ['It writes', tail(this.out)]]; }
   lesson() { return this.msg ? this.msg.t : this.auto ? 'Same start, and the code goes back in' : this.typed ? 'Decode it: the same key turns the code back' : 'Tap a key. The lit lamp is the secret letter'; }
 
@@ -197,5 +197,5 @@ class Sim {
 export const enigma = {
   id: 'enigma', short: 'Enigma', still: true, words: { apart: 'The machine will come apart into pieces.', go: 'Send a secret', take: 'steel', heavy: 'wood' }, name: 'Enigma', about: 'It really encrypts', price: 0, rate: 0, looks, level: LEVEL, make: (id, M) => MAKE[id](M), home: HOME, Sim, xray: ['deckE', 'coverE', 'woodE', 'panelE'], body: { c: at(0, 200, -20), w: 6, d: 7, low: 4.4 },
   sounds: 'wood pillar steel estep cshell rail erotor wbezel eplug glass thin ekey screw tight wrong bell'.split(' '), note: 'Wiring of the 1930 machine: rotors I, II, III and reflector B',
-  controls: [{ label: 'Decode it', act: s => s.decode(), get: s => s.auto ? 'Stop' : 'Decode it' }, { label: 'See the current' }, { label: 'New secret key', act: s => s.shuffle() }],
+  controls: [{ label: 'Decode it', act: s => s.decode(), get: s => s.auto ? 'Stop' : 'Decode it' }, { label: 'Show current' }, { label: 'New key', act: s => s.shuffle() }],
 };

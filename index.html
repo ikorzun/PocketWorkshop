@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#fdfdfe">
 <style>html{color-scheme:only light;background:#fdfdfe}</style>
-<link rel="stylesheet" href="css/game.css?v=7">
+<link rel="stylesheet" href="css/game.css?v=8">
 <!-- всё нужное скачивается сразу, а не по цепочке импортов -->
 <link rel="modulepreload" href="vendor/three.js">
 <link rel="modulepreload" href="js/shelf.js">
@@ -75,12 +75,14 @@
     <div id="begin" class="ui" hidden><button id="fresh" class="plain" type="button" hidden>Start Over</button><button id="play" class="prominent" type="button">Assemble</button></div>
     <section id="sheet" class="ui glass" aria-label="Model controls" hidden>
       <div class="head"><button class="grabber" type="button" aria-label="Resize panel"></button><div><h2 id="runName"></h2><p id="score"></p></div><p id="stars" role="img"></p></div>
-      <div class="wrap"><div class="body">
-        <dl id="read" hidden></dl>
-        <p id="earn"></p>
-        <div id="controls"></div>
-        <button id="home" class="prominent" type="button">All Models</button>
-      </div></div>
+      <div class="wrap">
+        <div class="scroll"><div class="body">
+          <dl id="read" hidden></dl>
+          <p id="earn"></p>
+          <div id="controls"></div>
+        </div></div>
+        <div class="foot"><button id="home" class="prominent" type="button">All Models</button></div>
+      </div>
     </section>
   </div>
   <dialog id="ask" class="ui glass" aria-labelledby="askTitle" aria-describedby="askText"><h2 id="askTitle"></h2><p id="askText"></p><button id="askYes" class="danger" type="button"></button><button id="askNo" type="button">Cancel</button></dialog>

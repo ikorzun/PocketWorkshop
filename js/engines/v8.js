@@ -273,7 +273,7 @@ class Sim {
     if (live && (this.puff -= dt) < 0) { this.puff = .5 - k * .36; this.smoke(1); } if (live && k > .5) this.b.shake(.06 + k * .1); for (let i = 0; i < 8; i++) this.fl[i] = Math.max(0, this.fl[i] - dt * (this.slow ? 1.7 : 9)); this.flash = 0;
   }
   read() { return [['Speed', this.slow ? 'Slowed down' : `${Math.round(rpm(this.w) / 50) * 50} rpm`], ['Firing', this.slow ? `Cylinder ${this.last + 1}` : 'Every 90°']]; }
-  lesson() { if (this.slow) return `Firing order 1-8-4-3-6-5-7-2. ${mats.blockV.transparent ? 'The flash shows which one is pushing' : 'Turn on X-ray to see the pistons'}`; return this.held ? 'Let go and it settles back to idle' : 'Hold your finger on the air cleaner to rev it'; }
+  lesson() { if (this.slow) return mats.blockV.transparent ? 'Firing order: 1-8-4-3-6-5-7-2' : 'Turn on X-ray to see the pistons fire'; return this.held ? 'Let go and it settles back to idle' : 'Hold your finger on the air cleaner to rev it'; }
   touch(x, y, hand) { const q = hand.px(V(...at(0, 17.4, 0))), me = this; if (this.slow || Math.hypot(q.x - x, (q.y - y) * 1.5) > 5.4 * K * hand.ppu) return null; let y0 = y; this.held = .75; hand.buzz(12); return { move(x, y) { me.held = clamp(.75 + (y0 - y) / 160, .3, 1); }, up() { me.held = 0; } }; }
 
   pose() {

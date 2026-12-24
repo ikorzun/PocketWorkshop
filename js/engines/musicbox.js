@@ -144,11 +144,11 @@ class Sim {
   }
   next() { this.tune = (this.tune + 1) % 3; this.seek(0); this.w = 0; this.b.sound('wbridge', .7); this.b.buzz(14); this.p.lid.obj.userData.card(this.tune); if (!this.lidGoal) this.flip(); }
   flip() { this.lidGoal = this.lidGoal ? 0 : 1; this.b.sound(this.lidGoal ? 'creak' : 'lid', .4, 1.2); this.b.buzz(10); }
-  teach() { this.msg = { t: 'Tap the comb with your finger. It has 22 teeth, you can play your own tune', left: 6 }; }
+  teach() { this.msg = { t: 'Tap the comb: 22 teeth, play your own tune', left: 6 }; }
   read() { return [['Tune', TUNES[this.tune].name], ['Spring', this.wind < .05 ? 'Empty' : `${this.wind.toFixed(1)} turns`]]; }
   lesson() {
-    if (this.msg) return this.msg.t; if (!this.lidGoal) return 'The lid holds the fan. Tap it and the music goes on'; if (this.wind < .05) return 'The spring has run down. Swipe the key on the right to wind it';
-    if (this.wind < 1) return 'The spring is getting weak. Swipe the key on the right'; return this.played % 2 ? 'Tap the comb: all 22 teeth are yours to play' : `${TUNES[this.tune].by}. ${TUNES[this.tune].ev.length} pins play it`;
+    if (this.msg) return this.msg.t; if (!this.lidGoal) return 'The lid holds the fan. Tap it to play on'; if (this.wind < .05) return 'Spring run down. Swipe the key on the right';
+    if (this.wind < 1) return 'Weak spring. Swipe the key on the right'; return this.played % 2 ? 'Tap the comb: all 22 teeth are yours to play' : `${TUNES[this.tune].by}. ${TUNES[this.tune].ev.length} pins play it`;
   }
 
   touch(x, y, hand) {

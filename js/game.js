@@ -517,20 +517,24 @@ function toRun(r) {
   S.mode = 'run'; const best = r || shelf.get('best') || { stars: 0, time: 0 };
   $('runName').textContent = r ? L.wonTitle || 'It runs!' : E.name; $('stars').innerHTML = [1, 2, 3].map(i => `<svg class="${i <= best.stars ? 'on' : ''}"><use href="#i-star"/></svg>`).join(''); $('stars').setAttribute('aria-label', `${best.stars} of 3 stars`);
   $('score').textContent = r ? `${clock(r.time)}, mistakes:\u00a0${r.err}, hints:\u00a0${r.hint}` : best.time ? `${W.done} ${clock(best.time)}` : '';
-  $('controls').replaceChildren(...E.controls.flatMap((c, i) => { const l = document.createElement('label'), n = document.createElement('input'); l.textContent = c.label; l.htmlFor = n.id = 'ctl' + i;
-    if (c.act) { const b = document.createElement('button'); b.type = 'button'; b.className = 'line act'; b.textContent = c.label; b.addEventListener('click', () => { buzz(8); c.act(sim); }); if (c.get) b.sync = () => { const t = c.get(sim); if (b.textContent !== t) b.textContent = t; }; return [b]; }
+  const rows = E.controls.flatMap((c, i) => { const l = document.createElement('label'), n = document.createElement('input'); l.textContent = c.label; l.htmlFor = n.id = 'ctl' + i;
+    if (c.act) { const b = document.createElement('button'); b.type = 'button'; b.className = 'act'; b.textContent = c.label; b.addEventListener('click', () => { buzz(8); c.act(sim); }); if (c.get) b.sync = () => { const t = c.get(sim); if (b.textContent !== t) b.textContent = t; }; return [b]; }
     if (c.set) { Object.assign(n, { type: 'range', min: c.min, max: c.max, step: c.step, value: c.value }); n.addEventListener('input', () => { c.set(sim, +n.value); fill(n); }); c.set(sim, c.value); fill(n); return [l, n]; }
-    l.className = 'line'; n.type = 'checkbox'; n.setAttribute('switch', ''); n.setAttribute('role', 'switch'); n.addEventListener('change', () => { if (c.flip) c.flip(sim, n.checked); else S.xrayGoal = n.checked ? 1 : 0; }); if (c.get) l.sync = () => { const v = !!c.get(sim); if (n.checked !== v) n.checked = v; }; l.append(n); return [l]; }));
-  $('earn').textContent = purse.rate && E.rate ? `Earns ${plural(E.rate, 'coin', 'coins')} per minute, even when the game is closed` : E.note || ''; $('earn').hidden = !$('earn').textContent; $('earn').classList.toggle('two', !!(sim.touch && sim.lesson));      // место на две строки сразу: иначе панель дышит и модель уезжает из-под пальца
+    l.className = 'act'; n.type = 'checkbox'; n.setAttribute('switch', ''); n.setAttribute('role', 'switch'); n.addEventListener('change', () => { if (c.flip) c.flip(sim, n.checked); else S.xrayGoal = n.checked ? 1 : 0; }); if (c.get) l.sync = () => { const v = !!c.get(sim); if (n.checked !== v) n.checked = v; }; l.append(n); return [l]; }), acts = rows.filter(e => e.className === 'act'), bar = document.createElement('div'); bar.className = 'line acts'; bar.append(...acts);
+  $('controls').replaceChildren(...rows.filter(e => !acts.includes(e)), ...(acts.length ? [bar] : []));      // ползунки строками, действия и переключатели — одним рядом над главной кнопкой
+  $('earn').textContent = purse.rate && E.rate ? `Earns ${plural(E.rate, 'coin', 'coins')} per minute, even when the game is closed` : E.note || ''; $('earn').hidden = !$('earn').textContent; tall = 0;
   const nx = CFG.engines[CFG.engines.indexOf(E) + 1]; after = CFG.open && r && nx && !purse.built.has(nx.id) ? nx.id : undefined; $('home').textContent = after ? `Next: ${nx.name}` : 'All Models';      // только что собрали — зовём к следующей
-  $('home').hidden = CFG.engines.length < 2; sim.enter?.(); readout(true); screen('run'); look(L.play || L.overview); panel.show();
+  $('home').hidden = CFG.engines.length < 2; sim.enter?.(); readout(true); screen('run'); look(L.play || L.overview); reserve(); panel.show();
 }
 let after;      // куда ведёт кнопка под моделью
+// Место под строкой-подсказкой только растёт: иначе панель дышит и модель уезжает из-под пальца
+let tall = 0;
+function reserve() { const e = $('earn'); e.style.minHeight = 0; tall = Math.max(tall, e.offsetHeight); e.style.minHeight = `${tall}px`; }
 // Показания вещи и строка-подсказка под ними; меняются только вместе с содержимым
 let shown = '';
 function readout(now) {
   const r = $('read'), v = sim.read?.(), t = sim.lesson?.(), k = JSON.stringify([v, t]); if (!now && k === shown) return; shown = k; if (r) { r.hidden = !v; if (v) r.replaceChildren(...v.map(([n, x]) => { const d = document.createElement('div'), a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = n; b.textContent = x; d.append(a, b); return d; })); }
-  if (t != null) { const was = $('earn').textContent; $('earn').textContent = t; $('earn').hidden = !t; if (!now && !was !== !t) panel.fit(); }
+  if (t != null) { $('earn').textContent = t; $('earn').hidden = !t; reserve(); }
 }
 const fill = i => i.style.setProperty('--p', `calc(${(i.value - i.min) / (i.max - i.min)} * (100% - 38px) + 19px)`);
 
@@ -651,7 +655,7 @@ function up(e) {
 root.addEventListener('pointerup', up); root.addEventListener('pointercancel', up);
 root.addEventListener('wheel', e => { if (e.target.closest('.ui')) return; e.preventDefault(); stage.zoomBy(Math.exp(e.deltaY * .001)); }, { passive: false });
 for (const t of ['contextmenu', 'gesturestart', 'dblclick']) root.addEventListener(t, e => e.preventDefault());
-root.addEventListener('touchmove', e => { if (!e.target.closest('input,.strip,.long .wrap')) e.preventDefault(); }, { passive: false });
+root.addEventListener('touchmove', e => { if (!e.target.closest('input,.strip,.long .scroll')) e.preventDefault(); }, { passive: false });
 
 addEventListener('keydown', e => {
   if (e.target.closest?.('button,input,dialog')) return; const k = e.key;
@@ -659,7 +663,7 @@ addEventListener('keydown', e => {
   const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k]; if (d) { e.preventDefault(); if (S.mode === 'align' && d[0]) alignTurn(-d[0] * .06); else if (S.mode === 'rock' && d[0]) rockBy(d[0] * 40); else if (S.mode === 'turn' && d[0]) turnBy(-d[0] * .3); else { stage.orbit(d[0] * 22, d[1] * 22); stage.letGo(); } }
 });
 addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') { S.key = false; if (S.holds && S.act !== 'hold') holdStop(); } });
-addEventListener('resize', () => { layout(); if (S.mode === 'run') panel.fit(); });
+addEventListener('resize', () => { layout(); if (S.mode === 'run') { tall = 0; reserve(); panel.fit(); } });
 
 /* ---------- кнопки ---------- */
 const panel = sheet($('sheet'), () => layout()), on = (id, f) => $(id).addEventListener('click', f); menu($('more'), $('menu'));
@@ -692,7 +696,7 @@ function tick(dt) {
   for (const s of smoke) if (s.visible) { const u = s.userData; u.t += dt; const k = u.t / u.life; if (k >= 1) { s.visible = false; continue; } s.position.addScaledVector(u.v, dt); u.v.multiplyScalar(1 - dt * 1.3); s.scale.setScalar(u.size * (.35 + k * 1.7)); s.material.opacity = .42 * (1 - k); }
   if (E.xray && (S.xray !== S.xrayGoal || S.xray)) { S.xray = clamp(S.xray + (S.xrayGoal ? dt : -dt) * 2.5, 0, 1); for (const n of [].concat(E.xray)) { const m = EM[n], clear = S.xray > 0; if (m.transparent !== clear) { m.transparent = clear; m.needsUpdate = true; } m.opacity = 1 - S.xray * .8; m.depthWrite = S.xray < .5; } }
   glow.material.opacity = (sim.flash || 0) * (E.glowAlways ? 1 : S.xray); M.mark.emissiveIntensity = S.mode === 'align' ? .9 + Math.sin(stage.clock * 7) * .1 : .4;
-  if (S.mode === 'run') { if (sim.read || sim.lesson) readout(); for (const l of $('controls').children) l.sync?.(); }
+  if (S.mode === 'run') { if (sim.read || sim.lesson) readout(); for (const l of $('controls').querySelectorAll('.act,label')) l.sync?.(); }
   if (S.mode === 'start' && dial.visible) { dialTo(sim.progress()); if (L.start.more && sim.fires && sub === L.start.tip) say(L.start.task, L.start.more); }
 }
 function frameLoop(now) { if (window.__manual) return; const dt = Math.min(.05, (now - last) / 1000); last = now; tick(dt); stage.render(S.show); requestAnimationFrame(frameLoop); }
