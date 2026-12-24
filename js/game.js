@@ -488,7 +488,7 @@ async function begin(resume) {
   const w0 = sim.w, t0 = sim.th; sim.stop(); screen('build'); say(W.look, plural(COUNT, 'part', 'parts')); look(L.overview); drawCoins();
   const stop = Math.ceil((t0 + w0 * .3) / (TAU * 2)) * TAU * 2; sim.w = 0; if (w0) await tween(.75, k => { sim.th = lerp(t0, stop, k); }, EZ.out); else await wait(.4); if (run !== S.run) return; sim.reset(); L.unpack?.(sim, P, keep.size);
   const order = L.order.filter(i => !keep.has(i)).reverse(), gap = Math.min(.06, 1.3 / order.length);
-  await Promise.all(order.map((id, i) => { const p = P[id]; p.placed = false; p.wires.forEach(x => { x.visible = false; }); const d = p.ins.clone().setLength(3.6); if (i % 3 === 0) wait(i * gap).then(() => play(p.def.take || W.take, .35, .9 + i * .02)); const from = p.obj.position.clone(); return tween(.55, k => { p.obj.position.copy(from).addScaledVector(d, EZ.out(k)); p.obj.scale.setScalar(Math.max(.001, 1 - EZ.in(k))); }, EZ.line, i * gap).then(() => strip(p)); }));
+  await Promise.all(order.map((id, i) => { const p = P[id]; p.placed = false; p.wires.forEach(x => { x.visible = false; }); const d = p.ins.clone().setLength(Math.min(3.6, L.overview.r * .7)); if (i % 3 === 0) wait(i * gap).then(() => play(p.def.take || W.take, .35, .9 + i * .02)); const from = p.obj.position.clone(); return tween(.55, k => { p.obj.position.copy(from).addScaledVector(d, EZ.out(k)); p.obj.scale.setScalar(Math.max(.001, 1 - EZ.in(k))); }, EZ.line, i * gap).then(() => strip(p)); }));
   if (run !== S.run) return; for (const p of Object.values(P)) if (p.placed && p.def.late && !mates(p).every(i => P[i].placed)) unbolt(p);
   Object.assign(S, { time: cur?.time || 0, err: cur?.err || 0, hint: cur?.hint || 0, service: 0, tray: -1, idle: 0 }); advance();
 }

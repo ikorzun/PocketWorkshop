@@ -2,7 +2,8 @@
    На iPhone шрифт системный, Inter загружается только там, где SF Pro нет. 1rem = 17 pt (Body) */
 @font-face{font-family:Inter;src:url(../fonts/inter-cyrillic-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:Inter;src:url(../fonts/inter-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+2212}
-:root{color-scheme:light;
+:root{color-scheme:only light;      /* only: иначе Adaptive Dark Mode в Safari 27.3 перекрашивает светлые цвета страницы, а сцену WebGL нет */
+  --paper:#fdfdfe;      /* один цвет у страницы, у #app и у краёв сцены (scene.js, PAPER): им Safari заливает место под строкой состояния и своей панелью */
   --blue:#08f;--red:#ff383c;--green:#34c759;--yellow:#fc0;
   --label:#000;--label2:rgba(60,60,67,.72);--fill:rgba(120,120,128,.16);--line:rgba(60,60,67,.2);
   --glass:rgba(255,255,255,.64);--edge:rgba(0,0,0,.11);
@@ -11,10 +12,10 @@ html{font-size:17px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @supports(-webkit-touch-callout:none){html{font:-apple-system-body}}
 body{font-family:-apple-system,"SF Pro Text",Inter,sans-serif;font-size:1rem;line-height:1.294}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
-html,body{height:100%;margin:0;overflow:hidden;background:#fff;color:var(--label);overscroll-behavior:none}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--paper);color:var(--label);overscroll-behavior:none}
 h1,h2,p,hr{margin:0}
 [hidden]{display:none!important}
-#app{position:fixed;inset:0;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
+#app{position:fixed;inset:0;background:var(--paper);touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
@@ -26,7 +27,10 @@ svg{width:1.4rem;height:1.4rem;flex:none;display:block}
 #ui{position:absolute;inset:0;margin:auto;max-width:480px;pointer-events:none}
 .ui{pointer-events:auto}
 /* край прокрутки под заголовком: двигатель уходит под текст, текст читается */
-#app::before{content:"";position:absolute;inset:0 0 auto;height:calc(var(--t) + 116px);background:linear-gradient(#fdfdfe 30%,rgba(253,253,254,.75) 62%,rgba(253,253,254,0));z-index:0;pointer-events:none;transition:opacity .4s}
+#app::before{content:"";position:absolute;inset:0 0 auto;height:calc(var(--t) + 116px);background:linear-gradient(var(--paper) 30%,rgba(253,253,254,.75) 62%,rgba(253,253,254,0));z-index:0;pointer-events:none;transition:opacity .4s}
+/* край экрана: сцена и детали сходят в цвет страницы, под панелями Safari нет ни шва, ни среза */
+#app::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(var(--paper) 2px,rgba(253,253,254,0)) top/100% 18px no-repeat,linear-gradient(rgba(253,253,254,0),var(--paper) calc(100% - 2px)) bottom/100% 22px no-repeat}
+#ui::after{content:"";position:absolute;left:-100vw;right:-100vw;bottom:0;height:8px;pointer-events:none;background:linear-gradient(rgba(253,253,254,0),var(--paper) 75%)}      /* и тени кнопок и шторки тоже */
 body[data-screen=run] #app::before{opacity:0}      /* заголовка нет — и растворять двигатель под ним незачем */
 #c{z-index:-1}
 #head{position:absolute;top:calc(var(--t) + 12px);left:20px;right:84px;min-height:44px;display:flex;flex-direction:column;justify-content:center}

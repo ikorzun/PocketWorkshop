@@ -10,6 +10,8 @@ const qy = a => new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), a);
 export const lite = matchMedia('(pointer:coarse)').matches || (navigator.hardwareConcurrency || 8) < 4;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
+const PAPER = a => `rgba(253,253,254,${a})`;      // --paper из game.css: к нему фон приходит у верхнего и нижнего края
+
 export class Stage {
   constructor(el) {
     const r = this.r = new T.WebGLRenderer({ canvas: el, antialias: true, powerPreference: 'high-performance' });
@@ -32,6 +34,7 @@ export class Stage {
     s.background = texture(256, 512, (g, w, h) => {
       const c = g.createRadialGradient(w / 2, h * .42, 10, w / 2, h * .46, h * .62);
       c.addColorStop(0, '#ffffff'); c.addColorStop(.5, '#fbfbfd'); c.addColorStop(1, '#eceef2'); g.fillStyle = c; g.fillRect(0, 0, w, h);
+      const e = g.createLinearGradient(0, 0, 0, h); e.addColorStop(0, PAPER(1)); e.addColorStop(.12, PAPER(0)); e.addColorStop(.8, PAPER(0)); e.addColorStop(.9, PAPER(.5)); e.addColorStop(1, PAPER(1)); g.fillStyle = e; g.fillRect(0, 0, w, h);
       const d = g.getImageData(0, 0, w, h); for (let i = 0; i < d.data.length; i += 4) { const n = Math.random() < .5 ? -1 : 0; d.data[i] += n; d.data[i + 1] += n; d.data[i + 2] += n; } g.putImageData(d, 0, 0);
     }, { repeat: false });
     this.turn = new T.Group(); s.add(this.turn);
@@ -49,7 +52,7 @@ export class Stage {
     const f = new T.DirectionalLight(0xdfeaff, .9); f.position.set(5, 0, 5); s.add(f);
     this.handCam = new T.OrthographicCamera(-1, 1, 1, -1, .1, 60); this.handCam.position.z = 30;
     // край прокрутки: контент под деталями растворяется в белом
-    const fade = texture(4, 128, g => { const c = g.createLinearGradient(0, 0, 0, 128); c.addColorStop(0, 'rgba(249,250,252,0)'); c.addColorStop(.38, 'rgba(249,250,252,.86)'); c.addColorStop(1, 'rgba(249,250,252,.96)'); g.fillStyle = c; g.fillRect(0, 0, 4, 128); }, { repeat: false });
+    const fade = texture(4, 128, g => { const c = g.createLinearGradient(0, 0, 0, 128); c.addColorStop(0, PAPER(0)); c.addColorStop(.38, PAPER(.86)); c.addColorStop(.94, PAPER(1)); g.fillStyle = c; g.fillRect(0, 0, 4, 128); }, { repeat: false });
     this.fade = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: fade, transparent: true, depthWrite: false, toneMapped: false })); this.fade.position.z = -20; this.fade.renderOrder = -5; s.add(this.fade);
   }
 
