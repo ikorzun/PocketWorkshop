@@ -153,7 +153,8 @@ class Sim {
       if (this.e >= 1 && was > NOTCH - PULL && this.running) { this.b.sound('lbolt', 1); this.b.buzz(40); this.wait = .55; } if (this.c > NOTCH + 2) { this.hook = false; this.e = 0; this.b.sound('lpick', .7); }
     } else {
       this.c += d; const m = mod(this.c - NOTCH), m0 = mod(was - NOTCH);
-      if (d < 0 && m0 < 50 && m > 50 && this.set) { this.hook = true; const k = 100 * Math.round((this.c - NOTCH) / 100), q = this.seq; this.c = NOTCH; this.ws = this.ws.map(x => x - k); q.from -= k; q.far -= k; this.b.sound('ldrop', 1); this.b.buzz(34); }      // целые обороты дальше не нужны else if ((m0 < 50) !== (m < 50) && Math.min(m, 100 - m) < 4) this.b.sound('lpick', .22, 1.5);      // носик чуть клюёт в вырез: так замок «чувствуют» пальцами
+      if (d < 0 && m0 < 50 && m > 50 && this.set) { this.hook = true; const k = 100 * Math.round((this.c - NOTCH) / 100), q = this.seq; this.c = NOTCH; this.ws = this.ws.map(x => x - k); q.from -= k; q.far -= k; this.b.sound('ldrop', 1); this.b.buzz(34); }      // целые обороты дальше не нужны
+      else if ((m0 < 50) !== (m < 50) && Math.min(m, 100 - m) < 4) this.b.sound('lpick', .22, 1.5);      // носик чуть клюёт в вырез: так замок «чувствуют» пальцами
     }
     const l = this.ws, near0 = l.slice(); for (let i = 2, from = this.c; i >= 0; i--) { if (l[i] > from + 100) l[i] = from + 100; if (l[i] < from) l[i] = from; from = l[i]; }
     for (let i = 0; i < 3; i++) { const mv = Math.abs(l[i] - near0[i]) > 1e-6; if (mv && !(this.mv ||= [])[i]) { this.b.sound('lpick', .55, 1.1 - i * .08); this.b.buzz(12); } (this.mv ||= [])[i] = mv || (this.mv[i] && Math.sign(d) === this.md); } if (Math.sign(d) !== this.md) { this.mv = [false, false, false]; this.md = Math.sign(d); }

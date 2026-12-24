@@ -55,8 +55,11 @@ const cast = () => texture(256, 256, (g, w, h) => {
    Все 16 шаров сняты в одном свете и лежат в одном листе 4×4. */
 const CAPS = ['red', 'steel', 'ground', 'alu', 'brass', 'brassSatin', 'bronze', 'oxide', 'stove', 'wood', 'porcelain', 'rubber', 'silicone', 'spring', 'fuel', 'zinc'];
 export const caps = {};
+async function picture(url) {      // связь моргнула — пробуем ещё трижды
+  for (let i = 0; ; i++) { const p = new Image(); p.src = url; try { await p.decode(); return p; } catch (e) { if (i === 3) throw e; await new Promise(r => setTimeout(r, 400 * 2 ** i)); } }
+}
 export async function loadCaps(url, names, cols) {      // лист шаров → по текстуре на материал
-  const sheet = new Image(); sheet.src = url; await sheet.decode(); const n = sheet.width / cols;
+  const sheet = await picture(url), n = sheet.width / cols;
   names.forEach((name, i) => {
     const c = canvas(n, n, g => g.drawImage(sheet, i % cols * n, Math.floor(i / cols) * n, n, n, 0, 0, n, n)), t = new T.CanvasTexture(c);
     t.colorSpace = T.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter;

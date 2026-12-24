@@ -293,7 +293,7 @@ LEVEL.order = ['plate', 'barrel', 'spring', 'lid', 'great', 'third', 'seconds', 
 const DAY = 86400, near = (a, m) => ((a % m) + m) % m;
 class Sim {
   constructor(parts, bus) { this.p = parts; this.b = bus; this.fast = 0; this.reset(); }
-  reset() { Object.assign(this, { th: 0, w: 0, still: true, ready: false, running: false, coil: 0, ratch: 0, wind: 0, bez: 0, dateOff: 0, hOff: 0, mOff: 0, rot: 0, rotW: 0, beat: 0, run0: 0, sec0: null, t: 10 * 3600 + 540, sec: 31, extra: 0, link: 0, fires: 0, flash: 0, alive: false, amp: 0 }); }
+  reset() { Object.assign(this, { fast: 0, th: 0, w: 0, still: true, ready: false, running: false, coil: 0, ratch: 0, wind: 0, bez: 0, dateOff: 0, hOff: 0, mOff: 0, rot: 0, rotW: 0, beat: 0, run0: 0, sec0: null, t: 10 * 3600 + 540, sec: 31, extra: 0, link: 0, fires: 0, flash: 0, alive: false, amp: 0 }); }
   stop() { this.running = false; }
   run() { Object.assign(this, { still: false, running: true, alive: true, amp: 1, link: 1, extra: 0 }); this.clock(1); }
   hand(d, t) { this[t.var || 'th'] += d; if (t.var === 'rot') this.rotW = 0; if (t.var === 'ratch') this.amp = Math.min(1, Math.max(this.amp, (this.ratch - 5) / 4)); return d; }

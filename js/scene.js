@@ -16,6 +16,7 @@ export class Stage {
   constructor(el) {
     const r = this.r = new T.WebGLRenderer({ canvas: el, antialias: true, powerPreference: 'high-performance' });
     r.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    r.debug.checkShaderErrors = !!window.__manual;      // проверка каждой программы останавливает видеокарту, нужна только в тестах
     r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = 1.06;
     r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.autoClear = false;
     this.M = makeMaterials();

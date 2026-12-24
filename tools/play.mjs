@@ -12,7 +12,7 @@ let n = 0; const shot = async name => { if (shots === 'none' || (shots !== 'all'
 const send = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((q, i) => ({ x: q.x, y: q.y, id: q.id ?? i })) });
 const F = { at: null, down: q => send('touchStart', [F.at = q]), move: q => send('touchMove', [F.at = q]), up: () => send('touchEnd', []), async glide(q, steps = 6, dt = .05) { const a = F.at; for (let i = 1; i <= steps; i++) { await F.move({ x: a.x + (q.x - a.x) * i / steps, y: a.y + (q.y - a.y) * i / steps }); await tick(dt); } } };
 // MOUSE=1 — всё мышью, как на компьютере: деталь бросают на силуэт неточно и сразу отпускают
-if (process.env.MOUSE) Object.assign(F, { down: async q => { F.at = q; await p.mouse.move(q.x, q.y); await p.mouse.down(); }, move: q => p.mouse.move((F.at = q).x, q.y), up: () => p.mouse.up() }); let seed = 7, least = 1e9, most = 1; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+if (process.env.MOUSE) Object.assign(F, { down: async q => { F.at = q; await p.mouse.move(q.x, q.y); await p.mouse.down(); }, move: q => p.mouse.move((F.at = q).x, q.y), up: () => p.mouse.up() }); let seed = 7, least = 1e9, most = 1, away = 0; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 const ghost = id => ev(`(()=>{const p=game.P["${id}"],q=[0,1,2,3,4,5,6,7].map(i=>game.stage.px(game.local(game.V(p.box[i&1?'max':'min'].x,p.box[i&2?'max':'min'].y,p.box[i&4?'max':'min'].z).applyQuaternion(p.q).add(p.home)))),X=q.map(a=>a.x),Y=q.map(a=>a.y);return{x0:Math.min(...X),x1:Math.max(...X),y0:Math.min(...Y),y1:Math.max(...Y),dock:game.dock.y}})()`);
 const st = () => ev('({mode:game.S.mode,err:game.S.err,placed:game.LEVEL.order.filter(i=>game.P[i].placed).length,service:game.S.service,busy:game.S.busy,hint:game.S.hint})');
 const cell = id => ev(`game.cellPx(game.cellOf("${id}"))`), hubPx = (o, ax = '[0,0,1]') => ev(`(()=>{const {V,local,stage,engine}=game,h=${o},q=stage.px(local(V(...h)));q.s=Math.sign(V(...${ax}).transformDirection(engine.matrixWorld).z)||1;return q})()`);
@@ -26,6 +26,13 @@ await F.down(c); await F.glide({ x: c.x, y: c.y - 40 }, 3); await shot('refuse')
 const mid = { x: w / 2, y: h * .3 }, view = () => ev('({az:game.stage.view.az,el:game.stage.view.el})'); let v0 = await view();
 await F.down(mid); await F.glide({ x: mid.x + 90, y: mid.y + 260 }, 8, .02); await shot('orbit-top'); let v1 = await view(); if (v1.el < v0.el + .5) fail('не крутится вверх', v0, v1); await F.up(); await tick(.5); const v2 = await view(); if (Math.abs(v2.az - v1.az) < .02) fail('нет инерции');
 for (let i = 0; i < 2; i++) { await F.down(mid); await F.up(); } await tick(1.5); v1 = await view(); if (Math.abs(v1.el - v0.el) > .1) fail('двойное касание не вернуло ракурс', v0, v1);
+// сначала бросаем деталь в стороне от места: она обязана вернуться в лоток. Потом рядом, с промахом до пятой части силуэта: обязана встать
+async function aside(id, s, g, a, hand) {
+  const box = { x: (g.x0 + g.x1) / 2, y: (g.y0 + g.y1) / 2, s: Math.min(g.x1 - g.x0, g.y1 - g.y0) }, way = await ev(`(()=>{const p=game.P["${id}"],a=game.stage.px(game.local(p.mid(0))),b=game.slotPx(p),l=Math.hypot(a.x-b.x,a.y-b.y);return{x:b.x,y:b.y,l,nx:l>8?(b.y-a.y)/l:1,ny:l>8?(a.x-b.x)/l:0,twin:!!p.def.twin,path:p.us.map(u=>{const q=game.stage.px(game.local(p.mid(u)));return{x:q.x,y:q.y}})}})()`);
+  if (way.twin) return { box, way }; const off = Math.max(100, box.s * .6), at = [1, -1].map(k => ({ x: way.x + way.nx * off * k, y: way.y + way.ny * off * k })).filter(q => way.path.every((b, i) => { const a = way.path[i - 1] || b, X = b.x - a.x, Y = b.y - a.y, k = Math.min(1, Math.max(0, ((q.x - a.x) * X + (q.y - a.y) * Y) / (X * X + Y * Y || 1))); return Math.hypot(q.x - a.x - X * k, q.y - a.y - Y * k) > off * .9; })).find(q => q.x > 10 && q.x < w - 10 && q.y > 50 && q.y < g.dock - 20);
+  if (at) { away++; await F.glide(hand(at), 6, .035); await tick(.2); await F.up(); await tick(1); const e = await st(); if (e.placed > s.placed || e.busy || e.mode !== 'build') { fail('притянулась издалека', id, off | 0); return null; } const c = await cell(id); await F.down(c); await F.glide({ x: c.x, y: c.y - (process.env.MOUSE ? 60 : 30) }, 3, .05); await tick(.4); }
+  return { box, way };
+}
 let sec = 0, twist = 0; const t0 = await ev('game.S.time');
 for (let guard = 0; guard < 220 && bad < 5; guard++) {
   const s = await st();
@@ -35,10 +42,13 @@ for (let guard = 0; guard < 220 && bad < 5; guard++) {
     if (process.env.MOUSE) {
       let g = await ghost(id); if (g.x0 < -2 || g.x1 > w + 2 || g.y0 < 30 || g.y1 > Math.max(g.dock + 24, sp.y)) fail('силуэт не помещается', id, JSON.stringify(g)); least = Math.min(least, Math.max(g.x1 - g.x0, g.y1 - g.y0));
       await F.down(a); await F.glide({ x: a.x, y: a.y - 60 }, 3, .05); await tick(.35); g = await ghost(id); const k = await ev('(()=>{const d=game.S.drag;return d&&!d.snap?game.P[d.id].obj.scale.x*game.stage.ppuAt(game.local(d.pos).z)/game.stage.ppuAt(game.local(game.P[d.id].home.clone().add(game.P[d.id].m)).z):1})()'); most = Math.max(most, k, 1 / k); if (Math.abs(k - 1) > .12) fail('в руке не того размера', id, k.toFixed(2));
-      const side = Math.min(w, h), hx = Math.min((g.x1 - g.x0) / 2, side * .25), hy = Math.min((g.y1 - g.y0) / 2, side * .25); await F.glide({ x: (g.x0 + g.x1) / 2 + (rnd() - .5) * 1.4 * hx, y: (g.y0 + g.y1) / 2 + (rnd() - .5) * 1.4 * hy }, 6, .035); await shot('drag-' + id); await F.up(); await tick(1.1); await shot('done-' + id);
+      const r = await aside(id, s, g, a, q => q); if (!r) continue; const { box, way } = r;
+      const m = Math.max(8, box.s * .2), t = rnd() * 6.283; await F.glide({ x: way.x + Math.cos(t) * m, y: way.y + Math.sin(t) * m }, 6, .035); await shot('drag-' + id); await F.up(); await tick(1.1); await shot('done-' + id);
       for (let i = 0; i < 8 && (await st()).busy; i++) await tick(.4); const e = await st(); if (e.placed <= s.placed && e.mode !== 'holds') fail('не притянулась', id, JSON.stringify(e)); continue;
     }
     await F.down(a); await tick(.1); await F.glide({ x: a.x, y: a.y - 30 }, 3); await tick(.4);
+    { const lift = await ev(`(y0=>[0,${h}].map(y=>game.fingerFor(y,y0)))(${a.y - 30})`), r = await aside(id, s, await ghost(id), a, q => ({ x: q.x, y: lift[0] + (lift[1] - lift[0]) * q.y / h })); if (!r) continue;
+      if (guard % 2) { const m = Math.max(8, r.box.s * .2), t = rnd() * 6.283, q = { x: r.way.x + Math.cos(t) * m, y: r.way.y + Math.sin(t) * m }; await F.glide({ x: q.x, y: await ev(`game.fingerFor(${q.y},${a.y - 30})`) }, 6, .035); await F.up(); await tick(1.1); for (let i = 0; i < 8 && (await st()).busy; i++) await tick(.4); const e = await st(); if (e.placed <= s.placed && e.mode !== 'holds') fail('не притянулась под пальцем', id, JSON.stringify(e)); continue; } }
     const aim = () => ev(`(()=>{const q=game.slotPx(game.P["${id}"]);return{x:q.x,y:game.fingerFor(q.y,${a.y - 30})}})()`); let t = await aim(); const from = F.at;
     await F.glide({ x: from.x + (t.x - from.x) * .45, y: from.y + (t.y - from.y) * .45 }, 4); await shot('drag-' + id); let caught = false;
     for (let i = 0; i < 50 && await ev('!!game.S.drag'); i++) { t = await aim(); const q = F.at; await F.move({ x: q.x + (t.x - q.x) * .3, y: q.y + (t.y - q.y) * .3 }); await tick(.05); if (!caught && await ev('game.S.drag?.snap')) { caught = true; await tick(.12); await shot('rail-' + id); } }
@@ -71,4 +81,4 @@ for (let guard = 0; guard < 220 && bad < 5; guard++) {
   else await tick(.4);
 }
 const f = await st(), snd = await ev('({c:game.heard.count,lost:game.heard.lost,buf:Object.entries(game.heard.buf).filter(([k,v])=>!v).map(([k])=>k)})'); if (snd.lost.length) fail('звук не загрузился', snd.lost.join());
-console.log('звуки', Object.entries(snd.c).map(([k, v]) => k + v).join(' '), '| не раскодированы:', snd.buf.join() || 'нет'); if (process.env.MOUSE) console.log('самый мелкий силуэт', least | 0, 'px; размер в руке расходится не больше чем в', most.toFixed(3)); console.log('финал', id0, `${w}×${h}`, JSON.stringify(f), 'проблем', bad); await b.close(); process.exit(bad || f.mode !== 'build' || f.placed ? 1 : 0);
+console.log('звуки', Object.entries(snd.c).map(([k, v]) => k + v).join(' '), '| не раскодированы:', snd.buf.join() || 'нет'); if (process.env.MOUSE) console.log('самый мелкий силуэт', least | 0, 'px; размер в руке расходится не больше чем в', most.toFixed(3)); console.log('бросков в стороне', away); console.log('финал', id0, `${w}×${h}`, JSON.stringify(f), 'проблем', bad); await b.close(); process.exit(bad || f.mode !== 'build' || f.placed ? 1 : 0);

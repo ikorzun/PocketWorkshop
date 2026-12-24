@@ -6,7 +6,7 @@
   "description": "Build eleven real machines on your phone with one finger",
   "scripts": {
     "start": "node tools/serve.mjs . 8123",
-    "vendor": "esbuild tools/vendor-entry.js --bundle --minify --format=esm --outfile=vendor/three.js"
+    "vendor": "node tools/vendor.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

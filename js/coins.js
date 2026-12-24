@@ -2,7 +2,8 @@
 // Копится ровно до цены следующего мотора: больше монеты ни на что не нужны.
 export class Purse {
   constructor(engines, store) { this.list = engines; this.store = store; const s = store.get(); Object.assign(this, { coins: s.coins || 0, at: s.at || 0, own: new Set(s.own || []), built: new Set(s.built || []) }); this.own.add(engines[0].id); }
-  save() { this.store.set({ coins: this.coins, at: this.at, own: [...this.own], built: [...this.built] }); }
+  // собранное в другой вкладке не затираем: списки только растут
+  save() { const s = this.store.get(); for (const k of ['own', 'built']) for (const id of s[k] || []) this[k].add(id); this.store.set({ coins: this.coins, at: this.at, own: [...this.own], built: [...this.built] }); }
   get next() { return this.list.find(e => !this.own.has(e.id)); }                       // какой мотор ещё не куплен
   get price() { return this.next?.price || 0; }
   get rate() { return this.next ? this.list.reduce((s, e) => s + (this.built.has(e.id) ? e.rate : 0), 0) : 0; }     // монет в минуту

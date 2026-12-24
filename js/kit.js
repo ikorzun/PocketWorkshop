@@ -93,7 +93,7 @@ function boxUV(g, k) {
 export class Build {
   constructor(scale = 1) { this.m = {}; this.k = scale; }       // scale: чертёжные миллиметры или дюймы → единицы сцены
   add(geo, mat, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1]) {
-    const g = geo.index ? geo.toNonIndexed() : geo.clone();
+    const g = geo.clone();      // общие вершины остаются общими: их втрое–вшестеро меньше
     for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
     if (!g.attributes.uv) g.setAttribute('uv', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
     g.morphAttributes = {}; grainOf(g, geo.userData);
@@ -105,6 +105,7 @@ export class Build {
   done(M) {
     const o = new T.Group();
     for (const [k, list] of Object.entries(this.m)) {
+      if (list.some(x => x.index)) for (const x of list) if (!x.index) x.setIndex(Array.from({ length: x.attributes.position.count }, (_, i) => i));
       const g = T.mergeGeometries(list), q = g.attributes.grain; if (this.k !== 1) { g.scale(this.k, this.k, this.k); for (let i = 0; i < q.count; i++) q.setW(i, q.getW(i) * this.k); }
       if (/wood|pine|red|walnut|maple/i.test(k)) boxUV(g, /red/.test(k) ? .55 : .16);
       const mesh = new T.Mesh(g, M[k]);

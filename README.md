@@ -37,6 +37,7 @@ Then open http://localhost:8123.
 - `index.html`, `css`, `js`, `img`, `sfx`, `fonts`, `vendor`: the site itself. Nothing loads from other hosts.
 - `js/engines`: one file per machine with its geometry, assembly order and simulation.
 - `js/game.js`: dragging, screws, mallet, gears, camera.
+- `vendor/three.js`: only the parts of three.js the game uses. After using a new `T.Something`, run `npm run vendor`.
 - `tools`: tests and helpers. They need `npm install` and a Playwright Chromium.
 
 ```

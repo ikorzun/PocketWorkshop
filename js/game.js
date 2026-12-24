@@ -208,15 +208,15 @@ function detent(p, d, goal) {
 function dragUpdate(dt) {
   const d = S.drag; if (!d) return; const p = P[d.id]; d.k = Math.min(1, d.k + dt / .28); const e = EZ.out(d.k), x = d.x, y = d.y - (d.touch ? lift(d.y0, d.y) * e : 0);
   // где деталь на экране относительно своей оси: a — вход, b — место
-  // притягивает не только к самой точке, но и к силуэту детали; на большом экране зона растёт вместе с ним
-  let best = 1e9, u = 0; const side = Math.min(stage.w, stage.h), R = Math.max(d.touch ? 84 : 64, side * .16), was = d.slot;
+  // зона притягивания — около четверти детали на экране: ловит, когда она почти совпала с силуэтом. У дальнего конца пути зона уже, чем у места.
+  // Последний отрезок — от остановки до силуэта: резьбовая и забивная детали встают не доезжая
+  let best = 1e9, u = 0, R = 1; const was = d.slot;
   for (const s of d.slots) {
-    const pts = s.us.map(k => stage.px(local(s.mid(k)))), box = corners(s).map(c => stage.px(local(c))), xs = box.map(q => q.x), ys = box.map(q => q.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-    const over = Math.abs(x - (x0 + x1) / 2) < Math.min((x1 - x0) / 2, side * .25) && Math.abs(y - (y0 + y1) / 2) < Math.min((y1 - y0) / 2, side * .25);
-    for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy, w = l < 900 ? 1 : clamp(((x - a.x) * dx + (y - a.y) * dy) / l, 0, 1), q = Math.hypot(x - a.x - dx * w, y - a.y - dy * w) * (s === was ? .8 : 1) * (over ? .5 : 1); if (q < best - .5) { best = q; u = lerp(s.us[i], s.us[i + 1], w); d.slot = s; } }
+    const us = [...s.us, 1], pts = [...s.us.map(k => stage.px(local(s.mid(k)))), slotPx(s)], box = corners(s).map(c => stage.px(local(c))), xs = box.map(q => q.x), ys = box.map(q => q.y), short = Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)), r = clamp(short * .25, d.touch ? 44 : 34, 110);
+    for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy, w = l < 900 ? 1 : clamp(((x - a.x) * dx + (y - a.y) * dy) / l, 0, 1), v = lerp(us[i], us[i + 1], w), q = Math.hypot(x - a.x - dx * w, y - a.y - dy * w) * (s === was ? .8 : 1) * (l < 900 ? 1 : 1.5 - .5 * v); if (q < best - .5) { best = q; u = v; R = r; d.slot = s; } }
   }
   if (was !== d.slot) { d.snap = false; d.n = 0; d.slot.def.fit?.(p.obj); }
-  d.near = best / R; const on = d.k > .7 && best < (d.snap ? R * 1.35 : R); if (on && !d.snap) { play('rail', .5); buzz(8); d.u = 0; d.t = 0; d.n = 0; } d.snap = on;
+  d.near = best / R; const on = d.k > .7 && best < (d.snap ? R * 1.15 : R); if (on && !d.snap) { play('rail', .5); buzz(8); d.u = 0; d.t = 0; d.n = 0; } d.snap = on;
   if (on) { d.t += dt; if (d.t > .16) d.u += clamp(detent(p, d, u * 1.06) - d.u, -dt * 5, dt * (p.def.slow ? 1.9 : p.def.via ? 2.6 : 4.2)); }
   const way = d.slot.at(on ? clamp(d.u, 0, 1) : 0); d.w = (d.w || 0) + ((on ? 1 : 0) - (d.w || 0)) * (1 - Math.exp(-dt * 14)); const q = d.q0.clone().slerp(d.slot.q.clone().slerp(way.q, d.w), e), home = d.slot.stop.clone().add(d.slot.m); fan(p, (1 - clamp(d.u, 0, 1)) * d.w, d.w);
   // свободную деталь несём ближе к камере, чтобы не цеплялась за собранное, и на столько же уменьшаем: на экране она ровно с силуэт
@@ -229,8 +229,8 @@ function dragUpdate(dt) {
 }
 function drop() {
   const d = S.drag; if (!d) return; S.drag = null; if (S.act === 'part') S.act = 'spent'; d.slots.forEach(s => { s.ghost.visible = false; });
-  let p = P[d.id]; if (!d.snap) { if (!(d.near < 1.5)) return putBack(d); d.u = d.n = 0; }      // отпустили рядом — тоже встаёт
-  if (d.slot !== p) { const o = d.slot; [p.obj, o.obj] = [o.obj, p.obj]; const other = S.cells.find(c => c.id === o.id); if (other) other.id = p.id; d.cell.id = o.id; p = o; }   // одинаковые детали взаимозаменяемы
+  let p = P[d.id]; if (!d.snap) { if (!(d.near < 1.2)) return putBack(d); d.u = d.n = 0; }      // отпустили рядом — тоже встаёт
+  if (d.slot !== p) { const o = d.slot; fan(p, 0); [p.obj, o.obj] = [o.obj, p.obj]; route(p); route(o); const other = S.cells.find(c => c.id === o.id); if (other) other.id = p.id; d.cell.id = o.id; p = o; }   // одинаковые детали взаимозаменяемы
   takeOut(d.cell); install(p, clamp(d.u, 0, 1), d.n);
 }
 function putBack(d) {
@@ -241,7 +241,7 @@ function putBack(d) {
 async function install(p, from, n = 0) {
   const o = p.obj, D = p.def, run = S.run, d = { n }; S.guide = null; S.busy++; S.work = p;
   if (o.parent !== engine) engine.add(o); o.scale.setScalar(1); o.quaternion.copy(p.q); D.pre?.(sim, tween);
-  await tween(Math.max(.07, (D.heavy ? .4 : D.slow ? .6 : .32) * (D.via ? 2 : 1) * (1 - from)), k => { if (D.detents) detent(p, d, from + (1 - from) * k + .1); const u = from + (1 - from) * k, w = p.at(u); o.position.copy(w.pos); o.quaternion.copy(w.q); fan(p, 1 - u, 1); }, from > .5 || D.slow ? EZ.line : EZ.in);
+  await tween(Math.max(.07, (D.heavy ? .4 : D.slow ? .6 : .32) * (D.via ? 2 : 1) * (1 - from)), k => { if (run !== S.run) return; if (D.detents) detent(p, d, from + (1 - from) * k + .1); const u = from + (1 - from) * k, w = p.at(u); o.position.copy(w.pos); o.quaternion.copy(w.q); fan(p, 1 - u, 1); }, from > .5 || D.slow ? EZ.line : EZ.in); if (run !== S.run) return;
   play(D.snd, 1); buzz(25); if (!calm) stage.shake = D.heavy ? .8 : .35;
   flash(p); seat(p); if (D.twist || D.tap || D.rock) { o.position.copy(p.stop); fan(p, 0, 1); p.loose = 1; } await D.post?.(sim, tween); if (run !== S.run) return; S.busy--;
   const wires = () => p.wires.forEach(w => { w.visible = true; const c = w.geometry.index.count; tween(D.after ? 1.5 : .7, k => w.geometry.setDrawRange(0, Math.floor(c * k / 3) * 3)); });
@@ -262,8 +262,11 @@ function flash(p) { p.ghost.visible = true; tween(.5, k => { p.gm.uniforms.k.val
 /* ---------- прижал палец: винты, резьба руками, масло, бензин, спичка ----------
    Инструмент крутит сам, движение пальца по кругу ускоряет. Чем ближе к затяжке, тем туже. */
 const orient = d => new T.Quaternion().setFromUnitVectors(UP, V(...d));
+// одинаковые винты делят одну геометрию: её не строим заново и не копим в памяти
+const screws = new WeakMap();
+function screw(look, len) { let m = screws.get(EM); if (!m) screws.set(EM, m = new Map()); const k = `${look} ${len}`; if (!m.has(k)) m.set(k, bolt(EM, look, len)); return m.get(k).clone(); }
 function addBolt(p, b, done) {
-  const o = bolt(EM, b.look, b.len), s = b.s || 1; o.scale.setScalar(s); o.quaternion.copy(orient(b.d)); o.position.set(...b.p); engine.add(o); p.bolts.push(o); o.userData.host = b.host;
+  const o = screw(b.look, b.len), s = b.s || 1; o.scale.setScalar(s); o.quaternion.copy(orient(b.d)); o.position.set(...b.p); engine.add(o); p.bolts.push(o); o.userData.host = b.host;
   if (done) fix(p, o); return o;
 }
 const fix = (p, o) => { if (o.userData.host) { engine.updateMatrixWorld(true); return o.userData.host(P).attach(o); } const r = p.obj.quaternion.clone(), q = p.obj.position.clone(); p.obj.position.copy(p.home); p.obj.quaternion.copy(p.q); p.obj.updateMatrixWorld(true); engine.updateMatrixWorld(true); p.obj.attach(o); p.obj.quaternion.copy(r); p.obj.position.copy(q); };
@@ -462,8 +465,8 @@ const fill = i => i.style.setProperty('--p', `calc(${(i.value - i.min) / (i.max 
 /* ---------- подсказка ---------- */
 function hint(byPlayer) {
   if (S.mode === 'run') return sim.teach?.();
-  S.idle = 0; look(S.view);
-  if (S.mode === 'build' && !S.drag) { const p = P[next()]; if (!p) return; if (byPlayer && P[L.order[0]].placed) { S.hint++; save(); } look(p.def.view); guideTo(p, true); }
+  S.idle = 0; look(S.view, false, S.focus);
+  if (S.mode === 'build' && !S.drag) { const p = P[next()]; if (!p) return; if (byPlayer && P[L.order[0]].placed) { S.hint++; save(); } look(p.def.view, false, p); guideTo(p, true); }
   else if (S.mode === 'holds') { const i = group()[0]; S.guide = S.holds.tool === 'hand' ? ringGuide(() => holdPx(i)) : { hold: () => holdPx(i) }; } else if (S.mode === 'align') guideGear(); else if (S.mode === 'rock') rockGuide(); else if (S.mode === 'turn') { const h = S.turn; S.guide = E.upright && !h.t.key ? { circle: a => ringAt(h.hub, h.ax, a, h.t.r * .72), dir: h.t.dir || 1 } : ringGuide(() => stage.px(local(h.hub)), h.t.key ? 58 : Math.min(120, h.t.r * .72 * stage.ppu)); } else if (S.mode === 'start') startGuide();
 }
 function guideUpdate() {
@@ -478,12 +481,13 @@ function guideUpdate() {
 }
 
 /* ---------- запуск, разборка, сохранение ---------- */
-function save() { if (['title', 'won', 'run'].includes(S.mode)) return; shelf.set('cur', { done: L.order.filter(i => P[i].placed && S.work !== P[i]), time: S.time, err: S.err, hint: S.hint }); }
+function save() { if (['title', 'intro', 'won', 'run'].includes(S.mode)) return; shelf.set('cur', { done: L.order.filter(i => P[i].placed && S.work !== P[i]), time: S.time, err: S.err, hint: S.hint }); }
 function complete() { for (const p of Object.values(P)) { seat(p); p.wires.forEach(w => { w.visible = true; w.geometry.setDrawRange(0, Infinity); }); (p.def.bolts || []).forEach(b => addBolt(p, b, true)); } }
 const unbolt = p => { p.bolts.forEach(b => b.removeFromParent()); p.bolts = []; };
 function strip(p) { p.placed = false; unbolt(p); p.obj.removeFromParent(); p.obj.quaternion.identity(); p.ghost.visible = false; }
 function whole(on) {       // собранный мотор: работает или стоит
-  S.run++; clearHand(); holdStop(); hush(); S.showGoal = 0; S.tray = -1; S.busy = 0; S.holds = S.align = S.turn = S.rock = S.guide = S.drag = S.work = null; $('marks').replaceChildren(); dial.visible = false; S.xrayGoal = 0;
+  S.run++; tweens.clear(); clearHand();      // всё, что начато до выхода, дальше не идёт
+  holdStop(); hush(); S.showGoal = 0; S.tray = -1; S.busy = 0; S.holds = S.align = S.turn = S.rock = S.guide = S.drag = S.work = null; $('marks').replaceChildren(); dial.visible = false; S.xrayGoal = 0;
   for (const p of Object.values(P)) strip(p); sim.reset(); complete(); if (on) sim.run();
 }
 const time = m => m < 60 ? `${m}\u00a0min` : `${Math.floor(m / 60)}\u00a0h${m % 60 ? `\u00a0${m % 60}\u00a0min` : ''}`;
@@ -521,7 +525,7 @@ async function begin(resume) {
 }
 async function autoPlace(id) {   // без жестов: VoiceOver и клавиатура
   const cell = S.cells[cellOf(id)]; if (S.mode !== 'build' || S.busy || S.drag || !cell) return; if (!ready(id)) return refuse(cell);
-  const p = P[id]; look(p.def.view); engine.add(p.obj); takeOut(cell); install(p, 0);
+  const p = P[id]; look(p.def.view, false, p); engine.add(p.obj); takeOut(cell); install(p, 0);
 }
 
 /* ---------- палец ---------- */
@@ -567,7 +571,7 @@ root.addEventListener('pointermove', e => {
 function up(e) {
   if (!ptr.delete(e.pointerId)) return; initAudio(); stage.letGo(); if (S.act === 'pinch') { if (!ptr.size) S.act = null; return; } if (e.pointerId !== S.id) return;
   const cell = S.press?.cell; S.press = null; if (S.drag) { dragUpdate(1 / 60); drop(); } if (S.act === 'hold') holdStop(); if (S.play) { S.play.up(S.moved || e.type !== 'pointerup'); S.play = null; }
-  if (cell && e.type === 'pointerup') { cell.hop = 1; const p = P[cell.id]; play(p.def.take || (p.def.heavy ? W.heavy : W.take), .4); note(p.def.name); if (ready(cell.id)) { if (stage.away(p.def.view) > .75) look(p.def.view); pulse(p); } }
+  if (cell && e.type === 'pointerup') { cell.hop = 1; const p = P[cell.id]; play(p.def.take || (p.def.heavy ? W.heavy : W.take), .4); note(p.def.name); if (ready(cell.id)) { if (stage.away(p.def.view) > .75) look(p.def.view, false, p); pulse(p); } }
   else if (S.act === 'orbit' && !S.moved) { if (e.timeStamp - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40) { look(S.view, false, S.focus); lastTap.t = 0; } else lastTap = { t: e.timeStamp, x: e.clientX, y: e.clientY }; }
   S.spin = null; S.act = null;
 }
@@ -582,7 +586,7 @@ addEventListener('keydown', e => {
   const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k]; if (d) { e.preventDefault(); if (S.mode === 'align' && d[0]) alignTurn(-d[0] * .06); else if (S.mode === 'rock' && d[0]) rockBy(d[0] * 40); else if (S.mode === 'turn' && d[0]) turnBy(-d[0] * .3); else { stage.orbit(d[0] * 22, d[1] * 22); stage.letGo(); } }
 });
 addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') { S.key = false; if (S.holds && S.act !== 'hold') holdStop(); } });
-addEventListener('resize', () => layout());
+addEventListener('resize', () => { layout(); if (S.mode === 'run') panel.fit(); });
 
 /* ---------- кнопки ---------- */
 const panel = sheet($('sheet'), () => layout()), on = (id, f) => $(id).addEventListener('click', f); menu($('more'), $('menu'));
@@ -600,11 +604,11 @@ if (CFG.engines.length > 1) $('bays').replaceChildren(...CFG.engines.map(e => { 
 let last = performance.now(), second = 0;
 function tick(dt) {
   if (S.mode === 'intro' && S.fast) dt *= 3;
-  for (const t of [...tweens]) { t.t += dt; if (t.t < 0) continue; const k = Math.min(1, t.t / t.d); t.f(t.e(k)); if (k >= 1) { tweens.delete(t); t.r(); } }
+  for (const t of [...tweens]) { if (!tweens.has(t)) continue; t.t += dt; if (t.t < 0) continue; const k = Math.min(1, t.t / t.d); t.f(t.e(k)); if (k >= 1) { tweens.delete(t); t.r(); } }
   if (['build', 'holds', 'align', 'turn', 'start'].includes(S.mode)) S.time += dt;
   if (['build', 'holds', 'align', 'turn'].includes(S.mode) && !S.guide && !S.act && !S.busy) { S.idle += dt; if (S.idle > 12) hint(false); }
   if (subT && stage.clock > subT) { subT = 0; drawSub(sub); }
-  if ((second += dt) > 1) { second = 0; if (purse.tick() > 0) { purse.save(); drawCoins(); $('coins').classList.remove('hop'); void $('coins').offsetWidth; $('coins').classList.add('hop'); } if (S.mode === 'title') drawTitle(); }
+  if ((second += dt) > 1) { second = 0; if (purse.tick() > 0) { purse.save(); drawCoins(); $('coins').classList.remove('hop'); void $('coins').offsetWidth; $('coins').classList.add('hop'); } if (S.mode === 'title' && purse.next) drawTitle(); }
   stage.bare = S.mode === 'build' && !L.order.some(i => P[i].placed);      // висеть ещё нечему — и тени нет
   stage.still = !!E.still && (S.mode === 'start' || S.mode === 'run');      // на чём печатают, то не парит
   S.show += (S.showGoal - S.show) * (1 - Math.exp(-dt * 10)); stage.hand.position.y = (S.show - 1) * 2.2;
