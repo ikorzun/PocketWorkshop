@@ -7,9 +7,9 @@
   --blue:#08f;--red:#ff383c;--green:#34c759;--yellow:#fc0;
   --label:#000;--label2:rgba(60,60,67,.72);--fill:rgba(120,120,128,.16);--line:rgba(60,60,67,.2);
   --glass:rgba(255,255,255,.64);--edge:rgba(0,0,0,.11);
-  --t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--spring:cubic-bezier(.3,1.35,.5,1)}
+  --t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--low:max(var(--b),14px);--spring:cubic-bezier(.3,1.35,.5,1)}
 html{font-size:17px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
-@supports(-webkit-touch-callout:none){html{font:-apple-system-body}}
+@supports(-webkit-touch-callout:none){html{font:-apple-system-body}:root{--low:max(var(--b),2px)}}      /* в Safari на iPhone панель висит ещё на 16 pt ниже края страницы: свой отступ не нужен */
 body{font-family:-apple-system,"SF Pro Text",Inter,sans-serif;font-size:1rem;line-height:1.294}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--paper);color:var(--label);overscroll-behavior:none}
@@ -27,10 +27,11 @@ svg{width:1.4rem;height:1.4rem;flex:none;display:block}
 #ui{position:absolute;inset:0;margin:auto;max-width:480px;pointer-events:none}
 .ui{pointer-events:auto}
 /* край прокрутки под заголовком: двигатель уходит под текст, текст читается */
-#app::before{content:"";position:absolute;inset:0 0 auto;height:calc(var(--t) + 116px);background:linear-gradient(var(--paper) 30%,rgba(253,253,254,.75) 62%,rgba(253,253,254,0));z-index:0;pointer-events:none;transition:opacity .4s}
-/* край экрана: сцена и детали сходят в цвет страницы, под панелями Safari нет ни шва, ни среза */
-#app::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(var(--paper) 2px,rgba(253,253,254,0)) top/100% 18px no-repeat,linear-gradient(rgba(253,253,254,0),var(--paper) calc(100% - 2px)) bottom/100% 22px no-repeat}
-#ui::after{content:"";position:absolute;left:-100vw;right:-100vw;bottom:0;height:8px;pointer-events:none;background:linear-gradient(rgba(253,253,254,0),var(--paper) 75%)}      /* и тени кнопок и шторки тоже */
+#app::before{content:"";position:absolute;inset:0 0 auto;height:calc(var(--t) + 116px);background:linear-gradient(rgba(253,253,254,.5) 30%,rgba(253,253,254,.38) 62%,rgba(253,253,254,0));z-index:0;pointer-events:none;transition:opacity .4s}
+/* Края для Safari 26+. Он ищет у середины края закреплённый элемент во всю ширину, толще 10 px и с непрозрачным фоном: его цветом заливает место под своей панелью
+   и убирает там собственное затемнение (в тёмной теме оно серое). Полоска заходит за экран, видно 5 px; тень — мягкий край для сцены, деталей и теней кнопок */
+.edge{position:fixed;left:0;right:0;height:16px;background-color:var(--paper);box-shadow:0 0 4px 1px var(--paper);z-index:9;pointer-events:none}
+.edge.top{top:-11px}.edge.low{bottom:-11px}
 body[data-screen=run] #app::before{opacity:0}      /* заголовка нет — и растворять двигатель под ним незачем */
 #c{z-index:-1}
 #head{position:absolute;top:calc(var(--t) + 12px);left:20px;right:84px;min-height:44px;display:flex;flex-direction:column;justify-content:center}
@@ -53,11 +54,11 @@ body[data-screen=run] #app::before{opacity:0}      /* заголовка нет 
 .danger{color:#e9152d}
 
 /* сами детали рисует WebGL; здесь прозрачные кнопки для VoiceOver и клавиатуры */
-#dock{position:absolute;left:12px;right:12px;bottom:calc(max(var(--b),14px) + 6px);height:clamp(92px,14.5vh,132px);display:flex}
+#dock{position:absolute;left:12px;right:12px;bottom:calc(var(--low) + 3px);height:clamp(92px,14.5vh,132px);display:flex}
 #dock button{flex:1 1 0;border-radius:26px}
 
 /* гараж: три мотора над кнопкой */
-#bays{position:absolute;left:20px;right:20px;bottom:calc(max(var(--b),14px) + 128px);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
+#bays{position:absolute;left:20px;right:20px;bottom:calc(var(--low) + 126px);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
 #bays button{display:grid;justify-items:center;gap:2px;padding:8px 4px 9px;border-radius:26px;transition:transform .3s var(--spring),background .25s}
 #bays button:active{transform:scale(1.05)}
 #bays [aria-pressed=true]{background:var(--fill)}
@@ -75,7 +76,7 @@ body:not([data-screen=title]) #coins{display:none}
 @keyframes hop{40%{transform:translateY(-5px) scale(1.15)}}
 #c{transition:opacity .5s,filter .5s}#c.pale{opacity:.42;filter:grayscale(.75)}
 
-#begin{position:absolute;left:20px;right:20px;bottom:calc(max(var(--b),14px) + 10px);display:grid;gap:8px}
+#begin{position:absolute;left:20px;right:20px;bottom:calc(var(--low) + 8px);display:grid;gap:8px}
 .prominent,.plain{min-height:50px;border-radius:25px;font-weight:600;transition:transform .3s var(--spring)}
 .prominent{background:var(--blue);color:#fff;box-shadow:0 0 0 .5px rgba(0,60,140,.35),0 8px 24px rgba(0,136,255,.28),inset 0 1px .5px rgba(255,255,255,.6),inset 0 -1px .5px rgba(255,255,255,.25)}
 .plain{color:#0071e3}

@@ -114,7 +114,9 @@ function layout() {
 
 /* ---------- детали под рукой ---------- */
 const cellOf = id => S.cells.findIndex(c => c.id === id);
-const cellPx = i => ({ x: dock.x + dock.w * (i + .5) / S.cells.length, y: dock.y + dock.h / 2 });
+const fitOf = c => Math.min(dock.w / S.cells.length * .0084 / c.size.x, dock.h * .0094 / c.size.y, .66);
+// ряд деталей стоит на нижнем краю: самая высокая касается его, остальные по её середине
+const cellPx = i => ({ x: dock.x + dock.w * (i + .5) / S.cells.length, y: dock.y + dock.h - 4 - Math.max(0, ...S.cells.map(c => fitOf(c) * c.size.y)) * 50 });
 const showQuat = (cell, sway) => TILT.clone().multiply(new T.Quaternion().setFromAxisAngle(UP, sway)).multiply(cell.q);
 function toHand(cell) {        // деталь лежит в держателе, центр детали — в его центре
   const p = P[cell.id], h = cell.holder; p.def.fit?.(p.obj); stage.hand.add(h); h.add(p.obj); p.obj.scale.setScalar(1); fan(p, 0); p.obj.quaternion.identity(); p.obj.position.copy(p.c).negate(); p.wires.forEach(x => { x.visible = false; });
@@ -131,10 +133,10 @@ function deal(i) {
 function clearHand() { for (const c of S.cells) stage.hand.remove(c.holder); S.cells = []; $('dock').replaceChildren(); }
 function takeOut(cell) { const i = S.cells.indexOf(cell); if (i < 0) return; stage.hand.remove(cell.holder); S.cells.splice(i, 1); $('dock').children[i]?.remove(); }
 function handUpdate(dt) {
-  const n = S.cells.length, soft = 1 - Math.exp(-dt * 11), cw = dock.w / n / 100, ch = dock.h / 100;
+  const soft = 1 - Math.exp(-dt * 11);
   S.cells.forEach((c, i) => {
     if (S.drag?.cell === c) return; if ((c.delay -= dt) > 0) return;
-    const h = c.holder, q = cellPx(i), a = stage.at(q.x, q.y), fit = Math.min(cw * .84 / c.size.x, ch * .94 / c.size.y, .66), t = stage.clock * .9 + i * 1.7;
+    const h = c.holder, q = cellPx(i), a = stage.at(q.x, q.y), fit = fitOf(c), t = stage.clock * .9 + i * 1.7;
     c.k = fit; c.press += ((S.press?.cell === c ? 1.14 : 1) - c.press) * (1 - Math.exp(-dt * 24)); c.hop = Math.max(0, (c.hop || 0) - dt / .7);
     const y = a.y + (calm ? 0 : Math.sin(t) * .035) + Math.abs(Math.sin(c.hop * 6.283)) * .16;
     if (!h.visible) { h.visible = true; h.position.set(a.x, a.y - 1.9, 0); h.scale.setScalar(fit * .6); }

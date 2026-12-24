@@ -33,7 +33,7 @@ export class Stage {
     const s = this.scene;
     s.background = texture(256, 512, (g, w, h) => {
       const c = g.createRadialGradient(w / 2, h * .42, 10, w / 2, h * .46, h * .62);
-      c.addColorStop(0, '#ffffff'); c.addColorStop(.5, '#fbfbfd'); c.addColorStop(1, '#eceef2'); g.fillStyle = c; g.fillRect(0, 0, w, h);
+      c.addColorStop(0, '#ffffff'); c.addColorStop(.5, '#fbfbfd'); c.addColorStop(1, '#f4f5f8'); g.fillStyle = c; g.fillRect(0, 0, w, h);
       const e = g.createLinearGradient(0, 0, 0, h); e.addColorStop(0, PAPER(1)); e.addColorStop(.12, PAPER(0)); e.addColorStop(.8, PAPER(0)); e.addColorStop(.9, PAPER(.5)); e.addColorStop(1, PAPER(1)); g.fillStyle = e; g.fillRect(0, 0, w, h);
       const d = g.getImageData(0, 0, w, h); for (let i = 0; i < d.data.length; i += 4) { const n = Math.random() < .5 ? -1 : 0; d.data[i] += n; d.data[i + 1] += n; d.data[i + 2] += n; } g.putImageData(d, 0, 0);
     }, { repeat: false });
@@ -52,7 +52,7 @@ export class Stage {
     const f = new T.DirectionalLight(0xdfeaff, .9); f.position.set(5, 0, 5); s.add(f);
     this.handCam = new T.OrthographicCamera(-1, 1, 1, -1, .1, 60); this.handCam.position.z = 30;
     // край прокрутки: контент под деталями растворяется в белом
-    const fade = texture(4, 128, g => { const c = g.createLinearGradient(0, 0, 0, 128); c.addColorStop(0, PAPER(0)); c.addColorStop(.38, PAPER(.86)); c.addColorStop(.94, PAPER(1)); g.fillStyle = c; g.fillRect(0, 0, 4, 128); }, { repeat: false });
+    const fade = texture(4, 128, g => { const c = g.createLinearGradient(0, 0, 0, 128); c.addColorStop(0, PAPER(0)); c.addColorStop(.38, PAPER(.43)); c.addColorStop(.94, PAPER(.5)); g.fillStyle = c; g.fillRect(0, 0, 4, 128); }, { repeat: false });
     this.fade = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: fade, transparent: true, depthWrite: false, toneMapped: false })); this.fade.position.z = -20; this.fade.renderOrder = -5; s.add(this.fade);
   }
 
@@ -106,8 +106,9 @@ export class Stage {
     c.setViewOffset(this.w, this.h, this.offX, -this.off, this.w, this.h);
     this.ppu = this.h / (2 * D * tan);
     const b = this.blob, B = this.body, m = new T.Vector3(...B.c).applyQuaternion(q).add(T0.position), wide = Math.hypot(Math.cos(v.az) * B.w, Math.sin(v.az) * B.d);
-    b.position.set(m.x, m.y - B.low - 1.4 * Math.abs(Math.sin(v.el)) - bob * Math.sin(t * 1.25) * .14, -10); b.scale.set(wide * 2.5, 3.1, 1); b.material.opacity += ((this.pad.bottom > this.h * .3 ? .04 : .2) - b.material.opacity) * k;      // под открытой шторкой тень просвечивала бы пятном
-    c.updateMatrixWorld(); this.scene.updateMatrixWorld();
+    b.position.set(m.x, m.y - B.low - 1.4 * Math.abs(Math.sin(v.el)) - bob * Math.sin(t * 1.25) * .14, -10); b.scale.set(wide * 2.5, 3.1, 1); c.updateMatrixWorld(); this.scene.updateMatrixWorld();
+    // под открытой шторкой тень просвечивала бы пятном, а у нижнего края обрывалась бы полосой
+    b.material.opacity += ((this.pad.bottom > this.h * .3 ? .04 : .2) * clamp((this.h - this.px(b.position).y - 60) / 70, 0, 1) - b.material.opacity) * k;
   }
 
   render(hand) {
