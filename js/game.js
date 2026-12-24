@@ -197,6 +197,18 @@ const local = v => engine.localToWorld(v.clone()), slotPx = p => stage.px(local(
 // Деталь держится выше пальца, и чем выше ведёшь, тем больше фора: большой палец не тянется через весь экран
 const lift = (y0, y) => 62 + .22 * Math.max(0, y0 - y), fingerFor = (y, y0) => (y + 62 + .22 * y0) / 1.22;
 function guideTo(p, once) { S.guide = { p, a: () => cellPx(cellOf(p.id)), b: () => { const q = slotPx(p); return { x: q.x, y: S.mouse ? q.y : fingerFor(q.y, cellPx(0).y) }; }, until: once ? stage.clock + 4.2 : 1e9 }; }
+/* Куда ставить, видно всегда: силуэт следующей детали светится на своём месте, пока её не взяли, а сама она подпрыгивает в лотке.
+   Если рядом с местом пусто (новый узел собирают отдельно), палец сразу показывает движение */
+function outline(dt) {
+  const p = S.mode === 'build' && !S.busy && !S.drag && P[next()] || null;
+  if (S.out !== p) { if (S.out && !S.drag?.slots.includes(S.out)) S.out.ghost.visible = false; S.out = p; S.lit = 0; S.fresh = true; S.nudge = 0; }
+  if (!p) { S.alone = false; return; }
+  if (!stage.settled || S.show < .8) return;
+  if (S.fresh) { S.fresh = false; S.alone = !L.order.some(i => P[i].placed && inView(P[i])); if (S.alone && !S.guide) guideTo(p); }
+  S.lit = Math.min(1, S.lit + dt / .45); p.ghost.visible = true; if (S.guide?.p !== p) p.gm.uniforms.k.value = S.lit * (1 + Math.sin(stage.clock * 3.2) * .3);
+  if ((S.nudge += dt) > 3.4 && !S.act && !calm) { S.nudge = 0; const c = S.cells[cellOf(p.id)]; if (c) c.hop = 1; }
+}
+const inView = p => { const q = corners(p).map(c => stage.px(local(c))), x = q.map(a => a.x), y = q.map(a => a.y), m = 24; return Math.max(...x) > m && Math.min(...x) < stage.w - m && Math.max(...y) > stage.pad.top + m && Math.min(...y) < dock.y - m; };
 function pulse(p, d = 1.7) { p.ghost.visible = true; tween(d, k => { p.gm.uniforms.k.value = Math.sin(k * Math.PI) * 1.1; }, EZ.line).then(() => { if (!S.drag) p.ghost.visible = false; }); }
 
 function grab(cell, x, y, touch) {
@@ -684,15 +696,15 @@ function tick(dt) {
   if (S.mode === 'intro' && S.fast) dt *= 3;
   for (const t of [...tweens]) { if (!tweens.has(t)) continue; t.t += dt; if (t.t < 0) continue; const k = Math.min(1, t.t / t.d); t.f(t.e(k)); if (k >= 1) { tweens.delete(t); t.r(); } }
   if (['build', 'holds', 'align', 'turn', 'start'].includes(S.mode)) S.time += dt;
-  if (['build', 'holds', 'align', 'turn'].includes(S.mode) && !S.guide && !S.act && !S.busy) { S.idle += dt; if (S.idle > 12) hint(false); }
+  if (['build', 'holds', 'align', 'turn'].includes(S.mode) && !S.guide && !S.act && !S.busy) { S.idle += dt; if (S.idle > (S.mode === 'build' ? 5 : 12)) hint(false); }
   if (subT && stage.clock > subT) { subT = 0; drawSub(sub); }
   if ((second += dt) > 1) { second = 0; if (purse.tick() > 0) { purse.save(); drawCoins(); $('coins').classList.remove('hop'); void $('coins').offsetWidth; $('coins').classList.add('hop'); } if (S.mode === 'title' && purse.next) drawTitle(); }
-  stage.bare = S.mode === 'build' && !L.order.some(i => P[i].placed);      // висеть ещё нечему — и тени нет
+  stage.bare = S.mode === 'build' && (S.alone || !L.order.some(i => P[i].placed)); stage.body = S.view?.body || E.body;      // висеть ещё нечему — и тени нет
   stage.still = !!E.still && (S.mode === 'start' || S.mode === 'run');      // на чём печатают, то не парит
   S.show += (S.showGoal - S.show) * (1 - Math.exp(-dt * 10)); stage.hand.position.y = (S.show - 1) * 2.2;
   if (S.mode !== 'intro') sim.step(dt); sim.pose(dt);
   if (S.mode === 'title' && !calm && S.act !== 'orbit' && !(stage.clock - S.turned < 3)) { if (stage.auto) stage.goal.az += dt * .16; else { stage.goal.az = stage.view.az; stage.goal.el = .35; stage.auto = true; } }
-  stage.update(dt); handUpdate(dt); dragUpdate(dt); holdsUpdate(dt); alignUpdate(); rockUpdate(dt); turnUpdate(dt); drive(dt); helpUpdate(dt); showSpin(); guideUpdate();
+  stage.update(dt); handUpdate(dt); dragUpdate(dt); holdsUpdate(dt); alignUpdate(); rockUpdate(dt); turnUpdate(dt); drive(dt); helpUpdate(dt); showSpin(); guideUpdate(); outline(dt);
   for (const s of smoke) if (s.visible) { const u = s.userData; u.t += dt; const k = u.t / u.life; if (k >= 1) { s.visible = false; continue; } s.position.addScaledVector(u.v, dt); u.v.multiplyScalar(1 - dt * 1.3); s.scale.setScalar(u.size * (.35 + k * 1.7)); s.material.opacity = .42 * (1 - k); }
   if (E.xray && (S.xray !== S.xrayGoal || S.xray)) { S.xray = clamp(S.xray + (S.xrayGoal ? dt : -dt) * 2.5, 0, 1); for (const n of [].concat(E.xray)) { const m = EM[n], clear = S.xray > 0; if (m.transparent !== clear) { m.transparent = clear; m.needsUpdate = true; } m.opacity = 1 - S.xray * .8; m.depthWrite = S.xray < .5; } }
   glow.material.opacity = (sim.flash || 0) * (E.glowAlways ? 1 : S.xray); M.mark.emissiveIntensity = S.mode === 'align' ? .9 + Math.sin(stage.clock * 7) * .1 : .4;

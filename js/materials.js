@@ -196,7 +196,7 @@ export function ghostMaterial() {
     transparent: true, depthTest: false, depthWrite: false,
     uniforms: { k: { value: 1 } },
     vertexShader: `varying vec3 n,v;void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}`,
-    fragmentShader: `varying vec3 n,v;uniform float k;void main(){float f=pow(1.-abs(dot(normalize(n),normalize(v))),1.5);gl_FragColor=vec4(0.,.533,1.,min(.9,(.09+f*.6)*k));}`,
+    fragmentShader: `varying vec3 n,v;uniform float k;void main(){float f=pow(1.-abs(dot(normalize(n),normalize(v))),1.5);gl_FragColor=vec4(0.,.533,1.,min(.9,(.13+f*.6)*k));}`,
   });
 }
 

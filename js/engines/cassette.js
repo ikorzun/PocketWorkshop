@@ -104,7 +104,7 @@ Object.assign(HOME, { motor: at(...MOT, 0), fly: at(...FLY, 0), belt: at(...FLY,
 
 /* ---------- порядок сборки ---------- */
 const v = (az, el, r, x = 0, y = 0, z = 0, h = 1.25) => ({ az, el, r, h, t: at(x, y, z) }), F = [0, 0, 1], sc = (list, z, s = .3) => list.map(([x, y]) => ({ p: at(x, y, z), d: F, s, look: 'slim' }));
-const BODY = v(-20, 16, 2.7, 0, 0, 0, 1.3), CASS = v(-14, 22, 2.6, 0, C0.y, 0, .8), ALL = v(-24, 12, 2.95, 0, 32, 0, 1.68);
+const BODY = v(-20, 16, 2.7, 0, 0, 0, 1.3), CASS = { ...v(-14, 22, 2.6, 0, C0.y, 0, .8), body: { c: at(0, C0.y, 0), w: 4.6, d: 1.4, low: 1.9 } }, ALL = v(-24, 12, 2.95, 0, 32, 0, 1.68);
 const bits = (o, k) => o.userData.bits.forEach((g, i) => { g.position.z = (1 - k[i]) * .26; });
 const LEVEL = {
   overview: ALL, title: v(-24, 12, 2.95, 0, 32, 0, 1.75), play: v(-10, 7, 2.62, 0, 13, 6, 1.42), idle: 'Side A is ready', driver: 'driver', flips: [5, 6], wonTitle: 'It plays!', wonWait: 5.6, won: ['Press play', 'Side A, summer mix'],
@@ -128,7 +128,7 @@ const LEVEL = {
     cell1: { name: 'Battery', task: 'Turn it over: two batteries', tip: 'Flat end against the spring first', first: 'battery', snd: 'cshell', take: 'steel', twin: 'cell', needs: ['door'], ins: [0, 0, -1.4], via: [[0, 0, -1.4, -.34], [0, 0, 0, -.34]], pivot: at(-35, -59.2, -7.2), show: [.3, .4, .5], view: v(158, 16, 2.5, -10, -20, 0, 1.2) },
     cell2: { name: 'Battery', task: 'And the second battery', first: 'battery', snd: 'cshell', take: 'steel', twin: 'cell', needs: ['door'], ins: [0, 0, -1.4], via: [[0, 0, -1.4, .34], [0, 0, 0, .34]], pivot: at(-23, -16.8, -7.2), show: [.3, .4, .5], view: v(158, 16, 2.5, -10, -20, 0, 1.2) },
     hatch: { name: 'Battery cover', task: 'Slide the battery cover shut', first: 'battery cover', snd: 'cdoor', take: 'wood', needs: ['cell1', 'cell2'], ins: [0, -1.5, 0], show: [.3, 2.7, 0], view: v(158, 10, 2.6, -10, -26, 0, 1.2) },
-    halfA: { name: 'Back half of the cassette', task: 'Now the cassette: the back half', tip: '100 by 64 millimetres of the eighties', first: 'back half', snd: 'cshell', take: 'wood', heavy: true, needs: ['hatch'], ins: [0, 0, 1.4], show: [-.4, .3, 0], view: CASS },
+    halfA: { name: 'Back half of the cassette', task: 'Now build the cassette. Back half first', tip: 'Drag it up to the blue outline', first: 'back half', snd: 'cshell', take: 'wood', heavy: true, needs: ['hatch'], ins: [0, 0, 1.4], show: [-.4, .3, 0], view: CASS },
     spool1: { name: 'Tape spool', task: 'Drop in the two spools', first: 'tape spool', snd: 'cshell', take: 'wood', twin: 'spool', needs: ['halfA'], ins: [0, 0, 1.3], show: [-.5, .4, 0], view: CASS },
     spool2: { name: 'Tape spool', task: 'And the second spool', first: 'tape spool', snd: 'cshell', take: 'wood', twin: 'spool', needs: ['halfA'], ins: [0, 0, 1.3], show: [-.5, .4, 0], view: CASS },
     tape: { name: 'Tape, rollers and pad', task: 'Thread the tape', tip: 'Over two rollers and past the felt pad', first: 'tape', snd: 'thin', needs: ['spool1', 'spool2'], ins: [0, 0, 1.2], show: [-.4, .3, 0], view: CASS, fit: o => bits(o, [0, 0, 0]), fitted: o => bits(o, [1, 1, 1]), press: { points: [-43.4, 0, 43.4].map(x => ({ p: at(C[0] + x, C[1] - (x ? 25.4 : 27.4), 3), d: F })), task: 'Press in both rollers and the pad', time: .28, snd: 'estep', move: bits } },
