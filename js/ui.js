@@ -23,11 +23,14 @@ export function confirm(title, message, action) {
   });
 }
 
+// Телефон на боку и окно компьютера: шторка стоит справа от модели, а не под ней
+export const aside = () => innerWidth > innerHeight && (innerHeight < 480 || innerWidth >= 900);
+
 // Немодальная шторка с двумя положениями: заголовок и всё содержимое. Тянется за шапку, касание шапки переключает
 export function sheet(el, onMove) {
   const head = el.querySelector('.head'), grab = el.querySelector('.grabber'), body = el.querySelector('.body'), wrap = body.parentElement; let open = true, h = 0, from = null;
   // на низком экране панель занимает не больше половины и прокручивается: модель должна быть видна
-  const full = () => { const H = innerHeight, side = H < 480 && innerWidth > H, m = body.offsetHeight, top = Math.max(120, (side ? H - 24 : Math.max(H * .5, H - 300)) - head.offsetHeight - 20); if (m <= top) return m;
+  const full = () => { const H = innerHeight, side = aside(), m = body.offsetHeight, top = Math.max(120, (side ? H - (H < 480 ? 24 : 92) : Math.max(H * .5, H - 300)) - head.offsetHeight - 20); if (m <= top) return m;
     const y0 = body.getBoundingClientRect().top; let best = top, near = 40; for (const r of body.querySelectorAll('label,button')) { const q = r.getBoundingClientRect(), y = q.top - y0 + q.height * .55, d = Math.abs(y - top); if (q.height && d < near) { near = d; best = y; } } return Math.min(m, best); };      // край режет строку пополам: видно, что ниже есть ещё
   const put = v => { h = v; wrap.style.height = `${Math.max(0, v)}px`; wrap.style.opacity = Math.min(1, Math.max(0, v / full() * 1.6 - .4)); };
   const settle = o => { open = o; grab.setAttribute('aria-expanded', o); body.inert = !o; el.classList.remove('drag'); const m = full(), long = m < body.offsetHeight; el.classList.toggle('long', o && long); if (!o || !long) wrap.scrollTop = 0; put(o ? m : 0); onMove(); };

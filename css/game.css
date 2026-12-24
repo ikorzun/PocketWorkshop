@@ -137,6 +137,9 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.25);background:
 @keyframes pop{from{opacity:1;scale:.82}to{opacity:0;scale:1.35}}
 #finger{position:absolute;left:-23px;top:-23px;width:46px;height:46px;border-radius:50%;background:rgba(60,60,67,.24);border:2px solid #fff;box-shadow:0 0 0 .5px rgba(0,0,0,.12),0 4px 16px rgba(0,0,0,.2);opacity:0;pointer-events:none}
 
+@media(min-width:900px) and (min-height:480px) and (orientation:landscape){[data-screen=run] #ui{max-width:none}#sheet{left:auto;right:16px;bottom:16px;width:400px}}
+/* большое окно: лоток крупнее, полка показывает все модели сразу */
+@media(min-width:700px) and (min-height:560px){#dock{left:50%;right:auto;width:min(680px,100vw - 48px);transform:translateX(-50%);height:clamp(116px,17vh,190px)}#bays.strip{left:50%;right:auto;width:min(1052px,100vw);transform:translateX(-50%)}}
 @media(max-height:700px){#bays{--pic:52px}#bays img{height:52px}[data-screen=title] #head{top:calc(var(--t) + 44px)}}
 @media(max-height:480px){[data-screen=title] #head{top:16px}#bays{max-width:280px;margin-left:auto;gap:4px}#bays{--pic:44px}#bays img{height:44px}[data-screen=title] #ui{max-width:none}#coins{right:auto;left:20px;top:auto;bottom:16px}#dock{height:84px}#begin{max-width:280px;margin-left:auto}#sheet{max-width:384px;margin-left:auto}[data-screen=run] #ui{max-width:none}}
 @media(prefers-reduced-transparency:reduce){.glass{--glass:#f7f7f9!important;-webkit-backdrop-filter:none;backdrop-filter:none}}

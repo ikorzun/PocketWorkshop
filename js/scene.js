@@ -108,7 +108,7 @@ export class Stage {
     const b = this.blob, B = this.body, m = new T.Vector3(...B.c).applyQuaternion(q).add(T0.position), wide = Math.hypot(Math.cos(v.az) * B.w, Math.sin(v.az) * B.d);
     b.position.set(m.x, m.y - B.low - 1.4 * Math.abs(Math.sin(v.el)) - bob * Math.sin(t * 1.25) * .14, -10); b.scale.set(wide * 2.5, 3.1, 1); c.updateMatrixWorld(); this.scene.updateMatrixWorld();
     // под открытой шторкой тень просвечивала бы пятном, а у нижнего края обрывалась бы полосой
-    b.material.opacity += ((this.pad.bottom > this.h * .3 ? .04 : .2) * clamp((this.h - this.px(b.position).y - 60) / 70, 0, 1) - b.material.opacity) * k;
+    b.material.opacity += ((this.bare ? 0 : this.pad.bottom > this.h * .3 ? .04 : .2) * clamp((this.h - this.px(b.position).y - 60) / 70, 0, 1) - b.material.opacity) * k;
   }
 
   render(hand) {
@@ -116,6 +116,8 @@ export class Stage {
     if (hand > .01) { this.fade.material.opacity = hand; r.clearDepth(); r.render(this.hand, this.handCam); }
   }
 
+  // сколько пикселей в единице на глубине z
+  ppuAt(z) { return this.ppu * this.dist / Math.max(1, this.dist - z); }
   // мир → пиксели экрана
   px(v3) { const p = v3.clone().project(this.cam); return { x: (p.x + 1) * this.w / 2, y: (1 - p.y) * this.h / 2, z: p.z }; }
   // пиксели → точка на плоскости, параллельной экрану и проходящей через p (front — ближе к камере)

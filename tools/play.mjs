@@ -3,7 +3,7 @@
 import { createRequire } from 'module'; import fs from 'fs'; const { chromium } = createRequire(import.meta.url)('playwright');
 const [,, dir, id0, w, h, shots = 'all', dpr = 1, page = ''] = process.argv; fs.mkdirSync(dir, { recursive: true });
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const cx = await b.newContext({ viewport: { width: +w, height: +h }, deviceScaleFactor: +dpr, hasTouch: true, isMobile: true, locale: 'ru-RU' }), p = await cx.newPage(), cdp = await cx.newCDPSession(p); let bad = 0;
+const cx = await b.newContext({ viewport: { width: +w, height: +h }, deviceScaleFactor: +dpr, hasTouch: true, isMobile: !process.env.MOUSE, locale: 'ru-RU' }), p = await cx.newPage(), cdp = await cx.newCDPSession(p); let bad = 0;
 const fail = (...a) => { bad++; console.log('FAIL', ...a); };
 p.on('console', m => m.type() === 'error' && fail('console', m.text().slice(0, 300))); p.on('pageerror', e => fail('page', e.message, e.stack?.split('\n').slice(1, 4).join('|')));
 await p.addInitScript(() => { window.__manual = 1; }); await p.goto(`http://localhost:${process.env.PORT || 8123}/` + page); await p.waitForFunction('window.game', { timeout: 40000 });
@@ -11,6 +11,9 @@ const ev = f => p.evaluate(f), tick = async s => { await p.evaluate(async n => {
 let n = 0; const shot = async name => { if (shots === 'none' || (shots !== 'all' && !shots.split(',').some(s => name.startsWith(s)))) return; await ev('game.render()'); await p.screenshot({ path: `${dir}/${String(n++).padStart(2, '0')}-${name}.png` }); };
 const send = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((q, i) => ({ x: q.x, y: q.y, id: q.id ?? i })) });
 const F = { at: null, down: q => send('touchStart', [F.at = q]), move: q => send('touchMove', [F.at = q]), up: () => send('touchEnd', []), async glide(q, steps = 6, dt = .05) { const a = F.at; for (let i = 1; i <= steps; i++) { await F.move({ x: a.x + (q.x - a.x) * i / steps, y: a.y + (q.y - a.y) * i / steps }); await tick(dt); } } };
+// MOUSE=1 — всё мышью, как на компьютере: деталь бросают на силуэт неточно и сразу отпускают
+if (process.env.MOUSE) Object.assign(F, { down: async q => { F.at = q; await p.mouse.move(q.x, q.y); await p.mouse.down(); }, move: q => p.mouse.move((F.at = q).x, q.y), up: () => p.mouse.up() }); let seed = 7, least = 1e9, most = 1; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const ghost = id => ev(`(()=>{const p=game.P["${id}"],q=[0,1,2,3,4,5,6,7].map(i=>game.stage.px(game.local(game.V(p.box[i&1?'max':'min'].x,p.box[i&2?'max':'min'].y,p.box[i&4?'max':'min'].z).applyQuaternion(p.q).add(p.home)))),X=q.map(a=>a.x),Y=q.map(a=>a.y);return{x0:Math.min(...X),x1:Math.max(...X),y0:Math.min(...Y),y1:Math.max(...Y),dock:game.dock.y}})()`);
 const st = () => ev('({mode:game.S.mode,err:game.S.err,placed:game.LEVEL.order.filter(i=>game.P[i].placed).length,service:game.S.service,busy:game.S.busy,hint:game.S.hint})');
 const cell = id => ev(`game.cellPx(game.cellOf("${id}"))`), hubPx = (o, ax = '[0,0,1]') => ev(`(()=>{const {V,local,stage,engine}=game,h=${o},q=stage.px(local(V(...h)));q.s=Math.sign(V(...${ax}).transformDirection(engine.matrixWorld).z)||1;return q})()`);
 // CHAIN=1 — по-честному, без открытия всей полки, и в конце переход к следующей вещи
@@ -29,6 +32,12 @@ for (let guard = 0; guard < 220 && bad < 5; guard++) {
   if (s.mode === 'build') {
     const id = await ev('game.next()'); if (!id || s.busy) { await tick(.3); continue; }
     await tick(1); await shot('step-' + id); const a = await cell(id), sp = await ev(`game.slotPx(game.P["${id}"])`); if (sp.x < 0 || sp.x > w || sp.y < 60 || sp.y > a.y - 30) fail('место вне видимой зоны', id, sp.x | 0, sp.y | 0);
+    if (process.env.MOUSE) {
+      let g = await ghost(id); if (g.x0 < -2 || g.x1 > w + 2 || g.y0 < 30 || g.y1 > Math.max(g.dock + 24, sp.y)) fail('силуэт не помещается', id, JSON.stringify(g)); least = Math.min(least, Math.max(g.x1 - g.x0, g.y1 - g.y0));
+      await F.down(a); await F.glide({ x: a.x, y: a.y - 60 }, 3, .05); await tick(.35); g = await ghost(id); const k = await ev('(()=>{const d=game.S.drag;return d&&!d.snap?game.P[d.id].obj.scale.x*game.stage.ppuAt(game.local(d.pos).z)/game.stage.ppuAt(game.local(game.P[d.id].home.clone().add(game.P[d.id].m)).z):1})()'); most = Math.max(most, k, 1 / k); if (Math.abs(k - 1) > .12) fail('в руке не того размера', id, k.toFixed(2));
+      const side = Math.min(w, h), hx = Math.min((g.x1 - g.x0) / 2, side * .25), hy = Math.min((g.y1 - g.y0) / 2, side * .25); await F.glide({ x: (g.x0 + g.x1) / 2 + (rnd() - .5) * 1.4 * hx, y: (g.y0 + g.y1) / 2 + (rnd() - .5) * 1.4 * hy }, 6, .035); await shot('drag-' + id); await F.up(); await tick(1.1); await shot('done-' + id);
+      for (let i = 0; i < 8 && (await st()).busy; i++) await tick(.4); const e = await st(); if (e.placed <= s.placed && e.mode !== 'holds') fail('не притянулась', id, JSON.stringify(e)); continue;
+    }
     await F.down(a); await tick(.1); await F.glide({ x: a.x, y: a.y - 30 }, 3); await tick(.4);
     const aim = () => ev(`(()=>{const q=game.slotPx(game.P["${id}"]);return{x:q.x,y:game.fingerFor(q.y,${a.y - 30})}})()`); let t = await aim(); const from = F.at;
     await F.glide({ x: from.x + (t.x - from.x) * .45, y: from.y + (t.y - from.y) * .45 }, 4); await shot('drag-' + id); let caught = false;
@@ -62,4 +71,4 @@ for (let guard = 0; guard < 220 && bad < 5; guard++) {
   else await tick(.4);
 }
 const f = await st(), snd = await ev('({c:game.heard.count,lost:game.heard.lost,buf:Object.entries(game.heard.buf).filter(([k,v])=>!v).map(([k])=>k)})'); if (snd.lost.length) fail('звук не загрузился', snd.lost.join());
-console.log('звуки', Object.entries(snd.c).map(([k, v]) => k + v).join(' '), '| не раскодированы:', snd.buf.join() || 'нет'); console.log('финал', id0, `${w}×${h}`, JSON.stringify(f), 'проблем', bad); await b.close(); process.exit(bad || f.mode !== 'build' || f.placed ? 1 : 0);
+console.log('звуки', Object.entries(snd.c).map(([k, v]) => k + v).join(' '), '| не раскодированы:', snd.buf.join() || 'нет'); if (process.env.MOUSE) console.log('самый мелкий силуэт', least | 0, 'px; размер в руке расходится не больше чем в', most.toFixed(3)); console.log('финал', id0, `${w}×${h}`, JSON.stringify(f), 'проблем', bad); await b.close(); process.exit(bad || f.mode !== 'build' || f.placed ? 1 : 0);
