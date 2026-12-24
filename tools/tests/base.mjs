@@ -1,0 +1,12 @@
+// Общая основа проверок пальцем: открыть собранную модель на полке и дать управление временем
+import { createRequire } from 'module'; const { chromium } = createRequire(import.meta.url)('playwright');
+export async function open(id, out, w, h) {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), cx = await b.newContext({ viewport: { width: +w, height: +h }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 }), p = await cx.newPage(), cdp = await cx.newCDPSession(p); const T = { bad: 0 };
+  T.fail = (...a) => { T.bad++; console.log('FAIL', ...a); }; p.on('pageerror', e => T.fail('page', e.message, e.stack?.split('\n')[1])); p.on('response', r => r.status() >= 400 && !/img.(antikythera|enigma|cassette)/.test(r.url()) && T.fail(r.status(), r.url().split('/').slice(3).join('/')));
+  await p.addInitScript(id => { window.__manual = 1; localStorage.setItem('pocket-workshop', JSON.stringify({ built: [id], own: [id], pick: id })); }, id); await p.goto(`http://localhost:${process.env.PORT}/`); await p.waitForFunction('window.game');
+  T.ev = f => p.evaluate(f); T.t = s => p.evaluate(async n => { for (let i = 0; i < n; i++) { game.tick(.033); await null; } }, Math.ceil(s * 30)); T.send = (type, q) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: q ? [{ x: q.x, y: q.y, id: 0 }] : [] });
+  let n = 0; T.shot = async s => { await T.ev('game.render()'); await p.screenshot({ path: `${out}-${n++}-${s}.png` }); }; T.px = (k, x, y, z) => T.ev(`(()=>{const q=game.stage.px(game.local(game.V(${x * k},${y * k},${z * k})));return{x:q.x,y:q.y}})()`);
+  T.read = () => T.ev('game.sim.read().map(x=>x.join(" ")).join(", ")'); T.lesson = () => T.ev('document.getElementById("earn").textContent'); T.tapAt = async q => { await T.send('touchStart', q); await T.t(.07); await T.send('touchEnd'); await T.t(.05); };
+  T.press = async s => { const k = await p.evaluate(s => { const a = [...document.querySelectorAll('#controls button')].find(x => x.textContent.includes(s)); if (!a) return 'нет кнопки ' + s; a.click(); return ''; }, s); if (k) T.fail(k); }; T.ok = (c, ...a) => { if (!c) T.fail(...a); return c; };
+  T.count = s => T.ev(`game.heard.count['${s}']||0`); T.end = async () => { console.log('проблем', T.bad); await b.close(); }; await T.t(1); await p.tap('#play'); await T.t(3); T.p = p; T.cdp = cdp; return T;
+}

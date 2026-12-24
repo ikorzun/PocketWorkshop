@@ -1,0 +1,57 @@
+# Pocket Workshop
+
+Build eleven real machines on your phone with one finger, then use them.
+
+**Play: https://ikorzun.github.io/PocketWorkshop/**
+
+| Machine | Parts | When it's built |
+| --- | --- | --- |
+| Antikythera mechanism | 26 | Turn the crank, it predicts eclipses |
+| Enigma | 18 | Type a message, it encrypts and decrypts it |
+| Tape player | 22 | Wind the tape with a pencil, press play |
+| V8 engine | 43 | Rev it |
+| Music box | 25 | Three tunes on one cylinder |
+| Safe | 25 | Three-wheel combination lock with a secret code |
+| Curta | 43 | A pocket calculator from 1948, it adds and subtracts |
+| Dive watch | 40 | Caliber 3135, automatic |
+| Radial engine | 40 | Five cylinders |
+| Candle engine | 22 | Runs on the heat of a candle |
+| Gasoline engine | 19 | One cylinder, two flywheels |
+
+Parts go together in the order and direction the real ones do. You drag them in, tap them down, wiggle gears until the teeth meet and drive every screw.
+
+## Run it locally
+
+No build step. Any static server works:
+
+```
+node tools/serve.mjs . 8123
+```
+
+Then open http://localhost:8123.
+
+## How it is put together
+
+- `index.html`, `css`, `js`, `img`, `sfx`, `fonts`, `vendor`: the site itself. Nothing loads from other hosts.
+- `js/engines`: one file per machine with its geometry, assembly order and simulation.
+- `js/game.js`: dragging, screws, mallet, gears, camera.
+- `tools`: tests and helpers. They need `npm install` and a Playwright Chromium.
+
+```
+tools/run.sh node tools/play.mjs /tmp/v8 v8 393 852 none      # build a machine by touch, start to finish
+tools/run.sh node tools/resume.mjs /tmp v8                     # continue after closing the game
+tools/run.sh node tools/tests/enig.mjs /tmp/enig 393 852       # check that Enigma really encrypts
+tools/run.sh node tools/audit/run.mjs enigma                   # look for parts and tools passing through parts
+```
+
+## Credits
+
+- [three.js](https://threejs.org), MIT. [Inter](https://rsms.me/inter/), SIL OFL 1.1.
+- Curta dimensions: [curta-drawings](https://github.com/cshurt64/curta-drawings) by Chris Hurt, CC BY 4.0, simplified for the game. Also [ReCurta](https://github.com/daeken/ReCurta).
+- Antikythera gearing: [Decoding an Ancient Computer](https://www.cs.virginia.edu/~robins/Decoding_an_Ancient_Computer.pdf) and [ylfeid/antikythera](https://github.com/ylfeid/antikythera), MIT.
+- Enigma: [Crypto Museum](https://cryptomuseum.com/crypto/enigma/i) and [rotor details](https://en.wikipedia.org/wiki/Enigma_rotor_details).
+- Radial engine: [Edwards Radial 5 build log](https://www.hobby-machinist.com/threads/edwards-radial-5-build-thread-photos.84362/page-6).
+- Lock and music box: patents US 4905490 and US 461633.
+- Sounds and songs were made with ElevenLabs.
+
+An unofficial fan project. Rolex and Curta are trademarks of their owners, who are not affiliated with it.

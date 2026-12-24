@@ -1,0 +1,6 @@
+// Панель на низких экранах: видна ли модель, прокручивается ли, доступны ли все кнопки
+import { open } from './base.mjs'; const [,, id, out, w, h] = process.argv, T = await open(id, out, w, h);
+const q = await T.ev(`(()=>{const s=document.getElementById('sheet'),w=s.querySelector('.wrap'),r=s.getBoundingClientRect();return{top:r.top|0,long:s.classList.contains('long'),view:w.clientHeight,all:w.scrollHeight,wide:w.scrollWidth-w.clientWidth}})()`); await T.shot('open');
+if (+h > 480) T.ok(q.top > +h * .36, 'модели мало места', JSON.stringify(q)); T.ok(q.long === q.all > q.view + 1, 'прокрутка', JSON.stringify(q)); if (q.wide > 1) T.fail('шире панели', q.wide);
+if (q.long) { const y = +h - 60, x = +w - 150; await T.send('touchStart', { x, y }); for (let i = 1; i <= 12; i++) await T.send('touchMove', { x, y: y - i * 14 }); await T.send('touchEnd'); await new Promise(r => setTimeout(r, 500)); await T.t(.3); const v = await T.ev(`document.querySelector('#sheet .wrap').scrollTop`); T.ok(v > 20, 'палец не прокрутил', v); await T.ev(`document.querySelector('#home').scrollIntoView()`); const b = await T.ev(`(()=>{const r=document.getElementById('home').getBoundingClientRect();return r.bottom})()`); T.ok(b < +h, 'кнопка за краем', b); await T.shot('scrolled'); }
+console.log(id, w + 'x' + h, JSON.stringify(q)); await T.end();

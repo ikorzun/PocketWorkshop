@@ -1,0 +1,17 @@
+{
+  "name": "pocket-workshop",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Build eleven real machines on your phone with one finger",
+  "scripts": {
+    "start": "node tools/serve.mjs . 8123",
+    "vendor": "esbuild tools/vendor-entry.js --bundle --minify --format=esm --outfile=vendor/three.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright": "1.63.0",
+    "three": "0.186.1",
+    "three-mesh-bvh": "0.10.1"
+  }
+}
