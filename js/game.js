@@ -492,24 +492,26 @@ function whole(on) {       // собранный мотор: работает и
 }
 const time = m => m < 60 ? `${m}\u00a0min` : `${Math.floor(m / 60)}\u00a0h${m % 60 ? `\u00a0${m % 60}\u00a0min` : ''}`;
 function toTitle(id) {
-  S.mode = 'title'; use(id || E?.id || CFG.engines[0].id); whole(purse.built.has(E.id)); store.set({ pick: E.id }); drawTitle(); screen('title'); look(L.title || L.overview, true);
+  S.mode = 'title'; use(id || E?.id || CFG.engines[0].id); whole(purse.built.has(E.id)); store.set({ pick: E.id }); drawTitle(); screen('title'); centre(); look(L.title || L.overview, true);
 }
+const partway = () => { const n = shelf.get('cur')?.done?.length || 0; return n > 0 && (n < COUNT || !purse.built.has(E.id)); };      // сборка начата и не закончена
 // Одна строка под названием говорит, что с мотором и чего ждать
 function drawTitle() {
-  const own = purse.own.has(E.id), built = purse.built.has(E.id), n = shelf.get('cur')?.done?.length || 0, nx = purse.next, go = $('play'), alt = $('fresh'), need = before(E);
-  const text = need ? `${plural(COUNT, 'part', 'parts')}. ${E.about}` : built ? purse.ready ? `Enough coins for the ${nx.name}` : nx && E.rate ? `Earns ${plural(E.rate, 'coin', 'coins')} per minute` : L.idle || (purse.built.size < CFG.engines.length ? 'Built and running' : 'All engines are built')
-    : own ? n ? `${n} of ${COUNT} parts in place` : `${plural(COUNT, 'part', 'parts')}. ${E.about}`
+  const own = purse.own.has(E.id), built = purse.built.has(E.id), n = shelf.get('cur')?.done?.length || 0, nx = purse.next, go = $('play'), alt = $('fresh'), need = before(E), half = own && !need && partway();      // half — сборка начата: справа синяя «Продолжить», слева серая вторая кнопка
+  const text = need ? `${plural(COUNT, 'part', 'parts')}. ${E.about}` : half ? `${n} of ${COUNT} parts in place` : built ? purse.ready ? `Enough coins for the ${nx.name}` : nx && E.rate ? `Earns ${plural(E.rate, 'coin', 'coins')} per minute` : L.idle || (purse.built.size < CFG.engines.length ? 'Built and running' : 'All engines are built')
+    : own ? `${plural(COUNT, 'part', 'parts')}. ${E.about}`
     : E !== nx ? `Build the ${nx.name} first` : purse.ready ? `${plural(COUNT, 'part', 'parts')}. ${E.about}` : purse.rate ? `Enough coins in ${time(purse.wait)}` : `The ${CFG.engines[0].name} will earn the coins for it`;
   if (S.mode === 'title') { $('name').textContent = E.name; drawSub(text); }
-  go.replaceChildren(built ? W.go : own ? n ? 'Continue' : 'Assemble' : `Assemble for ${E.price}`); if (!own) go.insertAdjacentHTML('beforeend', '<svg><use href="#i-coin"/></svg>');
+  go.replaceChildren(half ? 'Continue' : built ? W.go : own ? 'Assemble' : `Assemble for ${E.price}`); if (!own) go.insertAdjacentHTML('beforeend', '<svg><use href="#i-coin"/></svg>');
   if (need) { go.textContent = `Build the ${need.name} to unlock`; go.insertAdjacentHTML('afterbegin', '<svg><use href="#i-lock"/></svg>'); }
-  go.classList.toggle('shut', !!need); go.disabled = !own && !(E === nx && purse.ready); alt.hidden = !own || !!need || !n || (built && n >= COUNT); alt.textContent = built ? `Continue Assembly, ${n} of ${COUNT}` : 'Start Over';      // собранному мотору вторая строка не нужна
+  go.classList.toggle('shut', !!need); go.disabled = !own && !(E === nx && purse.ready); alt.hidden = !half; alt.textContent = built ? W.go : 'Start Over';
   $('c').classList.toggle('pale', !own || !!need);
   for (const b of $('bays').children) { const e = CFG.engines.find(x => x.id === b.dataset.id), has = purse.own.has(e.id), done = purse.built.has(e.id); b.setAttribute('aria-pressed', e === E); const lack = before(e); b.setAttribute('aria-label', lack ? `${e.name}, locked. Build the ${lack.name} to unlock` : e.name); b.classList.toggle('locked', !has || !!lack); b.classList.toggle('ripe', !has && e === nx && purse.ready); b.lastElementChild.innerHTML = CFG.open ? e.short || e.name : has ? done ? 'Running' : 'Assemble' : `<svg><use href="#i-coin"/></svg>${e.price}`; }
-  if (CFG.open && near0 !== E.id) { near0 = E.id; const b = $('bays').querySelector('[aria-pressed=true]'), box = $('bays'); if (b) box.scrollTo({ left: b.offsetLeft - (box.clientWidth - b.offsetWidth) / 2, behavior: calm || !box.scrollWidth ? 'auto' : 'smooth' }); }
   drawCoins();
 }
 let near0;
+// Выбранная карточка — в середину полки. Только когда полка уже на экране: скрытая не прокручивается
+function centre() { if (!CFG.open || near0 === E.id) return; const box = $('bays'), b = box.querySelector('[aria-pressed=true]'); if (b) box.scrollTo({ left: b.offsetLeft - (box.clientWidth - b.offsetWidth) / 2, behavior: calm || !near0 ? 'auto' : 'smooth' }); near0 = E.id; }
 function drawCoins() { const el = $('coins'), on = !!purse.next && (purse.built.size > 0 || purse.coins >= 1); el.hidden = !on; if (on) $('coinsN').textContent = `${Math.floor(purse.coins)} of ${purse.price}`; el.setAttribute('aria-label', on ? `Coins: ${$('coinsN').textContent}` : ''); }
 async function begin(resume) {
   if (S.mode === 'intro' || before(E)) return; initAudio(); if (!purse.own.has(E.id)) { if (!purse.buy()) return; play('coin', .9); $('c').classList.remove('pale'); }
@@ -590,7 +592,8 @@ addEventListener('resize', () => { layout(); if (S.mode === 'run') panel.fit(); 
 
 /* ---------- кнопки ---------- */
 const panel = sheet($('sheet'), () => layout()), on = (id, f) => $(id).addEventListener('click', f); menu($('more'), $('menu'));
-on('play', () => { const need = before(E); if (need) { initAudio(); play('rail', .5); toTitle(need.id); } else if (purse.built.has(E.id)) { initAudio(); toRun(); } else begin(!!shelf.get('cur')?.done?.length); }); on('fresh', () => begin(purse.built.has(E.id))); on('hint', () => hint(true)); on('garage', () => leave()); on('home', () => leave(after));
+on('play', () => { const need = before(E); if (need) { initAudio(); play('rail', .5); toTitle(need.id); } else if (purse.built.has(E.id) && !partway()) { initAudio(); toRun(); } else begin(partway()); });
+on('fresh', async () => { if (purse.built.has(E.id)) { initAudio(); toRun(); } else if (await confirm('Start over?', W.apart, 'Start Over')) begin(false); }); on('hint', () => hint(true)); on('garage', () => leave()); on('home', () => leave(after));
 function leave(id) { save(); initAudio(); toTitle(id); }
 on('restart', async () => { if (await confirm('Start over?', W.apart, 'Start Over')) begin(false); });
 on('sound', () => { initAudio(); setMuted(!isMuted()); store.set({ mute: isMuted() }); drawSound(); });
