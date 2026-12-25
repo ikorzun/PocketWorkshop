@@ -168,12 +168,12 @@ function frame(v, p, mine, see) {
   if (v === (L.title || L.overview) && S.mode === 'title' && roomy()) return onStage(v); if (!v.r || v === L.title || v === L.overview) return v; if (!roomy()) return mine ? refit(v, see) : v; if (v === L.play) return aside() && stage.h > 500 ? { ...v, h: (v.h || .78) * 1.15 } : v;
   const free = Math.max(200, stage.h - stage.pad.top - stage.pad.bottom), wide = (stage.w - stage.pad.left - stage.pad.right) / free, tan = Math.tan(stage.cam.fov * Math.PI / 360) * free / stage.h, k = Math.PI / 180, t = V(...(v.t || stage.goal.t.toArray()));
   const az = mine || v.az == null ? stage.view.az : v.az * k, el = mine || v.el == null ? stage.view.el : v.el * k, turn = facing(az, el), base = v.h || .78;
-  const need = (list, h = base) => { const all = list.flatMap(o => o.isVector3 ? [o] : corners(o)).map(c => c.sub(t).applyQuaternion(turn)); for (let n = 0; n < 4; n++) { const D = v.r * h / tan; h = Math.max(base, ...all.map(c => Math.max(Math.abs(c.y), Math.abs(c.x) / wide) * D / Math.max(D * .3, D - c.z) / v.r)); } return h; };
-  const shown = L.order.map(i => P[i]).filter(o => o.placed || o === p), cap = Math.max(base, free / (stage.h > 500 ? 500 : 360)), spots = S.holds ? S.holds.items.filter(i => i.view === v && !i.ok).map(i => i.p.clone().addScaledVector(i.d, i.body ? 0 : .3 * i.s)) : []; let whole = need(shown) * 1.05;
+  const need = (list, h = base) => { const all = list.flatMap(o => o.isVector3 ? [o] : standing(o)).map(c => c.sub(t).applyQuaternion(turn)); for (let n = 0; n < 4; n++) { const D = v.r * h / tan; h = Math.max(base, ...all.map(c => Math.max(Math.abs(c.y), Math.abs(c.x) / wide) * D / Math.max(D * .3, D - c.z) / v.r)); } return h; };
+  engine.updateWorldMatrix(true, true); const shown = L.order.map(i => P[i]).filter(o => o.placed || o === p), cap = Math.max(base, free / (stage.h > 500 ? 500 : 360)), spots = S.holds ? S.holds.items.filter(i => i.view === v && !i.ok).map(i => i.p.clone().addScaledVector(i.d, i.body ? 0 : .3 * i.s)) : []; let whole = need(shown) * 1.05;
   // всё собранное может влезть, если встать по центру: тогда так и встаём
-  if (shown.length) { const was = t.clone(), all = shown.flatMap(corners).map(c => c.sub(t).applyQuaternion(turn)), mid = a => (Math.min(...a) + Math.max(...a)) / 2; t.add(V(mid(all.map(c => c.x)), mid(all.map(c => c.y)), 0).applyQuaternion(turn.clone().invert())); const w = need(shown) * 1.05; if (w <= cap) whole = w; else t.copy(was); }
+  if (shown.length) { const was = t.clone(), all = shown.flatMap(standing).map(c => c.sub(t).applyQuaternion(turn)), mid = a => (Math.min(...a) + Math.max(...a)) / 2; t.add(V(mid(all.map(c => c.x)), mid(all.map(c => c.y)), 0).applyQuaternion(turn.clone().invert())); const w = need(shown) * 1.05; if (w <= cap) whole = w; else t.copy(was); }
   const f = { ...v, t: t.toArray(), h: Math.max(base, Math.min(whole, cap), p ? need([p]) * (stage.h > 500 ? 1.1 : 1.2) : 0, spots.length ? need(spots) * 1.2 : 0) };
-  if (p) field(f, [...new Set([...shown, p])].flatMap(corners), corners(p).map(c => c.add(p.at(0).pos).sub(p.home)), turn, tan * wide, tan);
+  if (p) field(f, [...new Set([...shown, p])].flatMap(standing), corners(p).map(c => c.add(p.at(0).pos).sub(p.home)), turn, tan * wide, tan);
   return mine ? refit(f, see) : f;
 }
 /* Сборка в большом окне и на телефоне боком: собранное вместе с новой деталью (body) занимает всё поле. Помещается — ставим по центру и подъезжаем, но не больше чем в 1,6 раза;
@@ -200,6 +200,9 @@ function onStage(v) {
 }
 // восемь углов детали на её месте, в координатах вещи
 const corners = p => [0, 1, 2, 3, 4, 5, 6, 7].map(i => V(p.box[i & 1 ? 'max' : 'min'].x, p.box[i & 2 ? 'max' : 'min'].y, p.box[i & 4 ? 'max' : 'min'].z).applyQuaternion(p.q).add(p.home));
+
+// где деталь стоит сейчас: собранное на столе потом переезжает на место целиком (плата геймпада, труба прицела), и записанное место уже не то
+const standing = p => { if (!p.placed) return corners(p); const m = engine.matrixWorld.clone().invert().multiply(p.obj.matrixWorld); return corners({ box: p.box, q: new T.Quaternion(), home: V(0, 0, 0) }).map(c => c.applyMatrix4(m)); };
 
 /* ---------- интерфейс: строка задания и всё ---------- */
 let sub = '', subT = 0;
