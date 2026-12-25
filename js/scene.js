@@ -122,6 +122,9 @@ export class Stage {
   halt() { if (!this.auto) this.spin.x = this.spin.y = 0; }
   zoomBy(k) { this.zoom = clamp(this.zoom * k, .4, 2); }
 
+  // края силуэта крайних точек hull при повороте q вокруг t с расстояния D: слева, справа, снизу, сверху
+  span(q, t, D) { const p = this.dot ??= new T.Vector3(); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const c of this.hull) { p.copy(c).sub(t).applyQuaternion(q); const k = D - p.z, x = p.x / k, y = p.y / k; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } return [x0, x1, y0, y1]; }
+
   update(dt) {
     const v = this.view, g = this.goal, s = this.spin, k = 1 - Math.exp(-dt * 5.5);
     this.clock += dt;
@@ -141,7 +144,8 @@ export class Stage {
     c.position.set(0, 0, D); c.near = Math.max(1, D - 40); c.far = D + 80;
     const off = (this.pad.top - this.pad.bottom) / 2; this.off = (this.off ?? off) + (off - (this.off ?? off)) * k;
     this.offX = (this.offX ?? 0) + ((this.pad.right - this.pad.left) / 2 - (this.offX ?? 0)) * k;
-    c.setViewOffset(this.w, this.h, this.offX, -this.off, this.w, this.h);
+    const m0 = this.mid ??= [0, 0]; if (this.hull) { const [x0, x1, y0, y1] = this.span(q, v.t, D), u = this.h / 4 / tan; m0[0] = (x0 + x1) * u; m0[1] = (y0 + y1) * u; } else { m0[0] -= m0[0] * k; m0[1] -= m0[1] * k; }      // середина силуэта — в середину поля
+    c.setViewOffset(this.w, this.h, this.offX + m0[0], -this.off - m0[1], this.w, this.h);
     this.ppu = this.h / (2 * D * tan);
     const b = this.blob, B = this.body, m = new T.Vector3(...B.c).applyQuaternion(q).add(T0.position), wide = Math.hypot(Math.cos(v.az) * B.w, Math.sin(v.az) * B.d);
     b.position.set(m.x, m.y - B.low - 1.4 * Math.abs(Math.sin(v.el)) - bob * Math.sin(t * 1.25) * .14, -10); b.scale.set(wide * 2.5, 3.1, 1); c.updateMatrixWorld(); this.scene.updateMatrixWorld();

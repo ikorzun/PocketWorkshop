@@ -210,7 +210,7 @@ class Sim {
 
 export const radial = {
   id: 'radial', short: 'Radial', name: 'Radial Engine', about: 'Five cylinders', price: 270, rate: 0,
-  level: LEVEL, make: (id, M) => MAKE[id](M), home: HOME, Sim, glow: [0, 0, 0], xray: 'aluCase', body: { c: [0, 0, 0], w: 7.4, d: 5, low: 8.4 },
+  sweep: [0, 0, 5.4, 7.65], level: LEVEL, make: (id, M) => MAKE[id](M), home: HOME, Sim, glow: [0, 0, 0], xray: 'aluCase', body: { c: [0, 0, 0], w: 7.4, d: 5, low: 8.4 },
   sounds: 'rail case crank rodcap pushrod thin cap carb wheel camgear barrel ring head tube pulley prop lid screw twist shaft compress drop hit flip'.split(' '),
   controls: [{ label: 'Throttle', min: 0, max: 1, step: .02, value: .4, set: (s, v) => { s.gas = v; } }, { label: 'See-through body' }],
 };

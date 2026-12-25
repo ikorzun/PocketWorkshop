@@ -78,6 +78,7 @@ body[data-screen=run] #app::before{opacity:0}      /* заголовка нет 
 #bays{position:absolute;left:20px;right:20px;bottom:calc(var(--low) + 72px);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
 #bays button{display:grid;justify-items:center;gap:2px;padding:8px 4px 9px;border-radius:26px;transition:transform .3s var(--spring)}
 #bays button:active{transform:scale(1.05)}
+#bays button:focus-visible{outline-offset:-3px}      /* полка листается и обрезает всё, что снаружи карточки: обводка — внутри */
 #bays img{width:100%;height:72px;object-fit:contain;-webkit-user-drag:none;pointer-events:none}
 #bays.strip{display:flex;gap:4px;left:0;right:0;padding:0 20px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x;-webkit-mask:linear-gradient(90deg,#0000,#000 20px,#000 calc(100% - 20px),#0000);mask:linear-gradient(90deg,#0000,#000 20px,#000 calc(100% - 20px),#0000)}#bays.strip::-webkit-scrollbar{display:none}#bays.strip button{flex:0 0 88px;white-space:nowrap}
 #bays .locked img{opacity:.3;filter:grayscale(1)}
@@ -160,11 +161,12 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.25);background:
 @media(orientation:landscape) and (max-height:480px),(orientation:landscape) and (min-width:900px){
   :root{--gl:max(clamp(20px,2.4vw,40px),var(--l));--gr:max(16px,var(--r));--col:clamp(150px,23vw,320px);--side:clamp(236px,31vw,400px)}
   #ui#ui{max-width:none}
-  #logo#logo{left:var(--gl)}#head#head{left:var(--gl);right:auto;width:var(--col)}
+  #logo#logo{left:var(--gl)}#head#head{left:var(--gl);right:auto;width:min(42vw,440px)}[data-screen=title] #head#head{width:auto;right:calc(var(--gr) + var(--side) + 16px)}
+  #head{text-shadow:0 0 3px rgba(var(--veil),.75),0 0 14px rgba(var(--veil),.9)}#sub{max-width:var(--col);text-wrap:balance}      /* текст лежит поверх вещи: ореол цвета фона держит его читаемым */
   [data-screen=title] #name{font-size:clamp(1.5rem,3.7vw,2.7rem)}
   #app::before{inset:0 auto 0 0;width:calc(var(--gl) + var(--col) + 40px);height:min(100%,340px);background:linear-gradient(90deg,rgba(var(--veil),.5) 45%,rgba(var(--veil),0));-webkit-mask:linear-gradient(#000 45%,#0000);mask:linear-gradient(#000 45%,#0000)}
   #more,#menu{right:var(--gr)}
-  #bays#bays.strip{left:auto;right:var(--gr);top:calc(var(--t) + var(--roof) - 10px);bottom:calc(var(--low) + 62px);width:var(--side);max-width:none;transform:none;margin:0;padding:10px 0;display:grid;grid-auto-flow:row;grid-template-columns:repeat(3,1fr);align-content:space-between;grid-auto-columns:auto;gap:4px;overflow:hidden auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-mask:linear-gradient(#0000,#000 14px,#000 calc(100% - 14px),#0000);mask:linear-gradient(#0000,#000 14px,#000 calc(100% - 14px),#0000)}
+  #bays#bays.strip{left:auto;right:var(--gr);top:calc(var(--t) + var(--roof) - 10px);bottom:calc(var(--low) + 62px);width:var(--side);max-width:none;transform:none;margin:0;padding:10px 0;display:grid;grid-auto-flow:row;grid-template-columns:repeat(3,1fr);align-content:space-between;grid-auto-columns:auto;gap:4px;overflow:hidden auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-mask:linear-gradient(#0000,#000 10px,#000 calc(100% - 10px),#0000);mask:linear-gradient(#0000,#000 10px,#000 calc(100% - 10px),#0000)}
   #begin#begin{left:auto;right:var(--gr);width:var(--side);max-width:none;margin:0}
   #sheet#sheet{left:auto;right:var(--gr);bottom:max(16px,var(--b));width:400px;max-width:none;margin:0}
   #help[data-at=tray],#help[data-at=right]{right:calc(50% - 224px)}#help[data-at=left]{left:calc(50% - 224px)}
