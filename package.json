@@ -1,6 +1,6 @@
 {
   "name": "pocket-workshop",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "Build twenty-one real machines on your phone with one finger",

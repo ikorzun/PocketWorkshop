@@ -1,5 +1,6 @@
 // Порядок запуска, который требует Playgama: Bridge, потом сохранения, потом игра и её загрузка, потом game_ready
-globalThis.PLAIN = true;
+globalThis.PLAIN = true; globalThis.GAME_VERSION = VERSION;      // версия из package.json: по ней ошибки и плавность разных сборок не смешиваются
+try { bridge.gameVersion = GAME_VERSION; } catch {}
 const files = FILES;          // список подставляет build.mjs
 const step = p => { try { bridge.setGameLoadingProgress(p); } catch {} };
 try { await bridge.initialize(); } catch (e) { console.warn(e); }

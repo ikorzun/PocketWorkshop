@@ -65,6 +65,8 @@ tools/run.sh node tools/tests/still.mjs /tmp/still.png          # a pause or a p
 tools/run.sh node tools/tests/outline.mjs                      # the place of the next part is lit, the finger shows the move
 tools/run.sh node tools/tests/auto.mjs /tmp/auto hold v8 393 852   # build by pressing and holding only (or help: by the wand only)
 node tools/edge/make.mjs                                          # rebuild the Safari top edge test (open /tools/edge/ on an iPhone)
+node tools/playgama/build.mjs && node tools/playgama/test.mjs     # the Playgama build: saves, ads and start order through the Bridge
+node tools/playgama/events.mjs                                    # which step players reach, get stuck on or leave at, and how smoothly it runs
 tools/run.sh node tools/audit/run.mjs enigma                   # look for parts and tools passing through parts
 tools/run.sh node tools/audit/holes.mjs lighter               # pins and screws that go into a blind wall (add `pits` for the js/pits.js line)
 ```

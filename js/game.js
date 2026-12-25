@@ -235,7 +235,20 @@ function handUpdate(dt) {
 /* ---------- ход сборки ---------- */
 const ready = id => P[id].def.needs.every(n => P[n].placed), mates = p => p.def.twin ? L.order.filter(i => P[i].def.twin === p.def.twin) : [p.id];   // mates — одинаковые, взаимозаменяемые детали
 const next = () => L.order.find(id => !P[id].placed && ready(id) && L.trays[S.tray]?.includes(id));
+/* Ход сборки для площадки (js/host.js): где игрок сейчас, сколько он на этом шаге, сколько промахов и подсказок.
+   Шаги — детали по порядку, потом то, что делают руками в конце, и пуск */
+function where() {
+  const m = S.mark, id = S.work?.id || next(), n = L.order.filter(i => P[i].placed && S.work !== P[i]).length, total = COUNT + (L.service || []).length + 1;
+  if (!m) return { step: 'intro', index: 0, total, seconds: 0, misses: 0, helps: 0, all: 0 };
+  return { step: id || (S.mode === 'start' ? 'start' : `finish_${S.service + 1}`), index: n + (id ? 0 : S.service) + 1, total, seconds: S.time - m.time, misses: S.slips - m.slips, helps: S.hint - m.hint, all: S.time };
+}
+const mark = () => { S.mark = { time: S.time, slips: S.slips, hint: S.hint, stuck: false }; };
+const stepDone = () => { host.tell('step', E.id, where()); mark(); };
+const gaveUp = reason => { if (['title', 'won', 'run'].includes(S.mode)) return; host.tell('quit', E.id, { ...where(), reason }); };
+const LESSONS = ['place', 'tighten', 'turn', 'start'];      // четыре приёма, из которых состоит вся игра: каждый засчитывается один раз
+function learn(id) { const l = store.get().learned || []; if (l.includes(id)) return; store.set({ learned: [...l, id] }); host.tell('learned', E.id, { step: id, index: LESSONS.indexOf(id) + 1, last: l.length + 1 === LESSONS.length }); }
 function advance() {
+  if (S.work) { stepDone(); learn('place'); }
   S.work = null; S.helped = false; const i = L.trays.findIndex(t => t.some(id => !P[id].placed)); save();
   if (i < 0) { clearHand(); pit(false); S.showGoal = 0; S.tray = 99; return serve(); }
   S.mode = 'build'; S.showGoal = 1; if (i !== S.tray) { clearHand(); deal(i); const flip = prompt() && L.flips?.includes(i); if (i) play(flip ? 'flip' : 'bell', flip ? .5 : .14, flip ? 1 : 1.3); } else prompt();
@@ -277,7 +290,7 @@ function grab(cell, x, y, touch) {
 function refuse(cell) {
   const p = P[cell.id]; let need = L.order.find(n => p.def.needs.includes(n) && !P[n].placed);
   for (let q; (q = L.order.find(n => P[need].def.needs.includes(n) && !P[n].placed));) need = q;
-  S.err++; S.miss++; save(); play('wrong', .8); buzz(40); cell.shake = 1; note(`Too early. Fit the ${P[need].def.first} first`);
+  S.err++; S.miss++; S.slips++; save(); play('wrong', .8); buzz(40); cell.shake = 1; note(`Too early. Fit the ${P[need].def.first} first`);
 }
 // Упор на пути: деталь задерживается, палец уходит вперёд, и она проскакивает со щелчком (кольца поршня, манжеты под стеклом)
 function detent(p, d, goal) {
@@ -318,7 +331,7 @@ function drop() {
 }
 function putBack(d) {
   const p = P[d.id], h = d.cell.holder, q = stage.px(local(d.pos)), a = stage.at(q.x, q.y), s = p.obj.scale.x * stage.ppuAt(local(d.pos).z) / 100, turn = stage.turn.quaternion.clone().multiply(p.obj.quaternion);
-  S.miss++; toHand(d.cell); h.position.set(a.x, a.y, 0); h.scale.setScalar(s); h.quaternion.copy(turn); h.visible = true; play('rail', .3, .8); say(P[next()].def.task, step());
+  S.miss++; S.slips++; toHand(d.cell); h.position.set(a.x, a.y, 0); h.scale.setScalar(s); h.quaternion.copy(turn); h.visible = true; play('rail', .3, .8); say(P[next()].def.task, step());
 }
 // Деталь доехала до места; дальше по очереди всё, что с ней надо сделать руками
 async function install(p, from, n = 0) {
@@ -395,7 +408,7 @@ async function serve() {
   const run = S.run;
   for (; S.service < (L.service || []).length; S.service++) {
     const s = L.service[S.service]; if (s.turn) await turn(s.turn); else await holds({ items: s.points.map(q => ({ p: V(...q.p), d: V(...q.d), prog: 0, s: 1, view: s.view })), tool: s.tool, time: s.time, title: s.task, tip: s.tip, on: s.on });
-    if (run !== S.run) return; await (s.then ? s.then(sim, tween, say) : wait(.4)); if (run !== S.run) return;
+    if (run !== S.run) return; stepDone(); await (s.then ? s.then(sim, tween, say) : wait(.4)); if (run !== S.run) return;
   }
   readyToStart();
 }
@@ -451,7 +464,7 @@ function holdsUpdate(dt) {
   if (a.prog < 1) return;
   a.ok = true; a.swing = a.more = 0; holdRest(); if (h.tool === 'press') play(h.snd, .9); else if (END[h.tool]) play(END[h.tool], h.screw ? .9 : .8); buzz(h.screw ? 34 : 18); if (h.screw || h.tool in { mallet: 1, press: 1 }) { if (!calm) stage.shake = .3; pop(q); S.taught = true; }
   if (a.body) seat(a.body); else if (a.o) { a.o.position.copy(a.p); fix(a.part, a.o); }
-  const left = h.items.filter(i => !i.ok).length; if (!left) { $('marks').replaceChildren(); S.holds = null; if (S.act === 'hold') S.act = 'spent'; return h.done(); }
+  const left = h.items.filter(i => !i.ok).length; if (!left) { $('marks').replaceChildren(); S.holds = null; if (S.act === 'hold') S.act = 'spent'; learn('tighten'); return h.done(); }
   say(h.title, `${h.items.length - left} of ${h.items.length}`); const g = group(); if (stage.mine && g.some(faces)) { if (!g.some(i => inside(holdPx(i)))) aim(g[0].view, undefined, points(g)); } else if (g[0].view !== a.view) look(g[0].view);
   if (S.act === 'hold' || S.key || S.auto) { h.next = closest(g, q.x, q.y, 1e9); h.gap = .12; }
 }
@@ -489,7 +502,7 @@ function alignTurn(da) {
   const A = S.align; if (!A || A.over || !A.set) return; S.guide = null; sim[A.key] = wrap(sim[A.key] + da);
   const tooth = Math.round(sim[A.key] / (TAU / (A.a.teeth || 40))); if (tooth !== A.tooth) { A.tooth = tooth; play(A.a.tick || 'tooth', .5); buzz(4); }
   if (Math.abs(sim[A.key]) < (A.a.win || .1)) {
-    A.over = true; const s = sim[A.key], run = S.run; buzz(24); tween(.3, k => { if (run !== S.run) return; sim[A.key] = s * (1 - k); A.lift = (A.a.lift || 0) * (1 - k); }, EZ.in).then(() => { if (run !== S.run) return; alignUpdate(); sim[A.key] = 0; if (A.a.lift) A.p.obj.position.copy(A.p.home); S.align = null; $('marks').replaceChildren(); play(A.a.snd || 'mesh', 1); if (!calm) stage.shake = .35; flash(A.p); wait(.35).then(A.done); });
+    A.over = true; const s = sim[A.key], run = S.run; buzz(24); tween(.3, k => { if (run !== S.run) return; sim[A.key] = s * (1 - k); A.lift = (A.a.lift || 0) * (1 - k); }, EZ.in).then(() => { if (run !== S.run) return; alignUpdate(); sim[A.key] = 0; if (A.a.lift) A.p.obj.position.copy(A.p.home); S.align = null; learn('turn'); $('marks').replaceChildren(); play(A.a.snd || 'mesh', 1); if (!calm) stage.shake = .35; flash(A.p); wait(.35).then(A.done); });
   }
 }
 
@@ -509,7 +522,7 @@ function turnUpdate(dt) {
   const h = S.turn; if (!h) return; const t = h.t, v = h.v / Math.max(dt, .001); h.v = 0; h.speed = lerp(h.speed || 0, v, 1 - Math.exp(-dt * 12)); if (t.hum) loop(t.hum, h.over ? 0 : clamp(h.speed * .12, 0, .75), clamp(.75 + h.speed * .05, .7, 1.5));
   if (t.key && !h.over) { const on = sim[t.key] >= t.win[0] && sim[t.key] <= t.win[1]; h.hold = on ? h.hold + dt : 0; if (on !== h.on) { h.on = on; if (on) { play('rail', .5); buzz(12); note(t.good); } } if (h.hold > .45) turnOver(); }
 }
-function turnOver() { const h = S.turn; h.over = true; if (S.act === 'turn') S.act = 'spent'; if (h.t.hum) loop(h.t.hum); play(h.t.end || 'tight', .8); buzz(28); const v = h.t.var || 'th', a = sim[v], b = h.t.free ? a : Math.round(a / TAU) * TAU; tween(.35, k => { if (!h.t.key && S.turn === h) sim[v] = lerp(a, b, k); }).then(() => { if (S.turn !== h) return; dial.visible = false; S.turn = null; h.done(); }); }
+function turnOver() { const h = S.turn; h.over = true; if (S.act === 'turn') S.act = 'spent'; if (h.t.hum) loop(h.t.hum); play(h.t.end || 'tight', .8); buzz(28); const v = h.t.var || 'th', a = sim[v], b = h.t.free ? a : Math.round(a / TAU) * TAU; tween(.35, k => { if (!h.t.key && S.turn === h) sim[v] = lerp(a, b, k); }).then(() => { if (S.turn !== h) return; dial.visible = false; S.turn = null; learn('turn'); h.done(); }); }
 
 /* ---------- идёт само ----------
    Палец прижат к детали и стоит, зажат пробел или нажата кнопка-помощь: качаем, подводим метки, проворачиваем и заводим за игрока.
@@ -552,7 +565,7 @@ const gain = () => S.holds ? S.holds.items.reduce((n, i) => n + i.prog, 0) : S.a
 function helpUpdate(dt) {
   const j = job(), el = $('help'); if (j !== S.job) { S.job = j; S.stuck = S.miss = 0; S.best = null; S.begun = S.offer = false; S.auto = null; }
   const g = j && gain(); if (g != null && (S.best == null || g > S.best + .004)) { if (S.best != null) { S.stuck = 0; if (!S.begun) { S.begun = true; const t = S.align?.a.tip || S.turn?.t.tip || (S.mode === 'start' ? L.start.tip : ''); if (t && sub === HOLD) { sub = t; if (!subT) drawSub(t); } } } S.best = g; }
-  if (j) S.stuck += dt; if (j && (S.stuck > (S.helped ? 1 : S.mode === 'build' ? 12 : 6) || S.miss > 1)) S.offer = true;
+  if (j) S.stuck += dt; if (j && (S.stuck > (S.helped ? 1 : S.mode === 'build' ? 12 : 6) || S.miss > 1)) { S.offer = true; if (S.mark && !S.mark.stuck) { S.mark.stuck = true; host.tell('stuck', E.id, { ...where(), action: S.mode, cause: S.miss > 1 ? 'misses' : 'time' }); } }
   const on = !!j && S.offer && !S.auto && !S.drag?.auto; if (on === el.hidden) { el.hidden = !on; if (on) el.dataset.at = S.mode === 'build' ? 'tray' : 'mid'; }
   if (!on || S.mode === 'build' || !stage.settled) return;
   // без лотка кнопка стоит посередине, а если под ней точка, на которую надо нажать, — отходит в сторону
@@ -578,7 +591,7 @@ function spinTo(x, y, t) {
   const f = S.spin; f.sum = (f.sum || 0) + da; f.v = lerp(f.v || 0, Math.abs(da) / dt, .4); sim.th += clamp(da, -.2, .2) * (f.done ? 0 : 1); if (!f.done && Math.abs(f.sum) > .42 && f.v > 2) { f.done = true; play('flip', 1); buzz(26); sim.kick(1); }
 }
 function started() {
-  if (S.mode !== 'start') return; S.mode = 'won'; S.guide = S.spin = null; if (S.act === 'spin') S.act = 'spent'; dial.visible = false; play('bell', .6); buzz(60); say(...L.won); look(L.overview);
+  if (S.mode !== 'start') return; stepDone(); learn('start'); S.mode = 'won'; S.guide = S.spin = null; if (S.act === 'spin') S.act = 'spent'; dial.visible = false; play('bell', .6); buzz(60); say(...L.won); look(L.overview);
   const stars = 1 + (S.err <= 2) + (S.hint === 0), b = shelf.get('best'), best = !b || stars > b.stars || (stars === b.stars && S.time < b.time) ? { stars, time: S.time } : b; shelf.set('best', best); shelf.set('cur', null); purse.finish(E.id); host.tell('built', E.id);
   const run = S.run; wait(L.wonWait || 2.8).then(() => { if (S.mode === 'won' && run === S.run) toRun({ stars, time: S.time, err: S.err, hint: S.hint }); });
 }
@@ -637,7 +650,7 @@ function whole(on) {       // собранный мотор: работает и
 }
 const time = m => m < 60 ? `${m}\u00a0min` : `${Math.floor(m / 60)}\u00a0h${m % 60 ? `\u00a0${m % 60}\u00a0min` : ''}`;
 function toTitle(id) {
-  if (S.mode && S.mode !== 'title') host.tell('left', E.id); S.mode = 'title'; use(id || E?.id || CFG.engines[0].id); whole(purse.built.has(E.id)); store.set({ pick: E.id }); drawTitle(); screen('title'); centre(); look(L.title || L.overview, true);
+  if (S.mode && S.mode !== 'title') { if (E) gaveUp('left'); host.tell('left', E.id); } S.mode = 'title'; use(id || E?.id || CFG.engines[0].id); whole(purse.built.has(E.id)); store.set({ pick: E.id }); drawTitle(); screen('title'); centre(); look(L.title || L.overview, true);
 }
 const partway = () => { const n = shelf.get('cur')?.done?.length || 0; return n > 0 && (n < COUNT || !purse.built.has(E.id)); };      // сборка начата и не закончена
 // Одна строка под названием говорит, что с мотором и чего ждать
@@ -660,7 +673,7 @@ function centre(again) { if (!CFG.open || !E || near0 === E.id && !again) return
 function drawCoins() { const el = $('coins'), on = !!purse.next && (purse.built.size > 0 || purse.coins >= 1); el.hidden = !on; if (on) $('coinsN').textContent = `${Math.floor(purse.coins)} of ${purse.price}`; el.setAttribute('aria-label', on ? `Coins: ${$('coinsN').textContent}` : ''); }
 async function begin(resume) {
   if (S.mode === 'intro' || before(E)) return; initAudio(); if (!purse.own.has(E.id)) { if (!purse.buy()) return; play('coin', .9); $('c').classList.remove('pale'); }
-  host.tell('started', E.id); if (S.mode !== 'title' && S.mode !== 'run') whole(true); hush(); S.mode = 'intro'; S.run++; S.fast = S.told = false; S.xrayGoal = 0; const run = S.run, first = E.sounds;
+  gaveUp('restarted'); host.tell('started', E.id); if (S.mode !== 'title' && S.mode !== 'run') whole(true); hush(); S.mode = 'intro'; S.run++; S.fast = S.told = false; S.mark = null; S.xrayGoal = 0; const run = S.run, first = E.sounds;
   const cur = resume ? shelf.get('cur') : null, keep = new Set(cur?.done || []); for (let n = -1; n !== keep.size;) { n = keep.size; for (const i of keep) if (!L.parts[i]?.needs.every(k => keep.has(k))) keep.delete(i); }      // порядок сборки мог поменяться с прошлого раза
   if (!resume) shelf.set('cur', null);
   const w0 = sim.w, t0 = sim.th; sim.stop(); screen('build'); say(W.look, plural(COUNT, 'part', 'parts')); look(L.overview); drawCoins();
@@ -668,7 +681,7 @@ async function begin(resume) {
   const order = L.order.filter(i => !keep.has(i)).reverse(), gap = Math.min(.06, 1.3 / order.length);
   await Promise.all(order.map((id, i) => { const p = P[id]; p.placed = false; p.wires.forEach(x => { x.visible = false; }); const d = p.ins.clone().setLength(Math.min(3.6, L.overview.r * .7)); if (i % 3 === 0) wait(i * gap).then(() => play(p.def.take || W.take, .35, .9 + i * .02)); const from = p.obj.position.clone(); return tween(.55, k => { p.obj.position.copy(from).addScaledVector(d, EZ.out(k)); p.obj.scale.setScalar(Math.max(.001, 1 - EZ.in(k))); }, EZ.line, i * gap).then(() => strip(p)); }));
   if (run !== S.run) return; for (const p of Object.values(P)) if (p.placed && p.def.late && !mates(p).every(i => P[i].placed)) unbolt(p);
-  Object.assign(S, { time: cur?.time || 0, err: cur?.err || 0, hint: cur?.hint || 0, service: 0, tray: -1, idle: 0 }); advance();
+  Object.assign(S, { time: cur?.time || 0, err: cur?.err || 0, hint: cur?.hint || 0, service: 0, tray: -1, idle: 0, slips: 0 }); mark(); advance();
 }
 async function autoPlace(id) {   // без жестов: VoiceOver и клавиатура
   const cell = S.cells[cellOf(id)]; if (S.mode !== 'build' || S.busy || S.drag || !cell) return; if (!ready(id)) return refuse(cell);
