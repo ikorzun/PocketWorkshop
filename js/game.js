@@ -112,16 +112,16 @@ const wait = d => tween(d, () => {});
 const look = (v, now, p) => { if (!v) return; S.view = v; S.focus = p; stage.look(frame(v, p), now); };
 /* Ракурсы записаны под телефон: r — сколько видно по ширине. В большом окне решает высота, и вещь обрезало бы сверху и снизу.
    Поэтому там отъезжаем, пока не влезет всё собранное, но детали остаются хотя бы на четверть крупнее, чем на телефоне; сама деталь p и её место влезают всегда */
-const roomy = () => Math.min(stage.w, stage.h) > 500;
+const roomy = () => Math.min(stage.w, stage.h) > 500 || aside();      // у телефона на боку высоты ещё меньше, чем в окне: мерка та же
 function frame(v, p) {
-  if (!roomy() || !v.r || v === L.title || v === L.overview) return v; if (v === L.play) return aside() ? { ...v, h: (v.h || .78) * 1.15 } : v;
-  const free = Math.max(200, stage.h - stage.pad.top - stage.pad.bottom), wide = stage.w / free, tan = Math.tan(stage.cam.fov * Math.PI / 360) * free / stage.h, k = Math.PI / 180, t = V(...(v.t || stage.goal.t.toArray()));
+  if (!roomy() || !v.r || v === L.title || v === L.overview) return v; if (v === L.play) return aside() && stage.h > 500 ? { ...v, h: (v.h || .78) * 1.15 } : v;
+  const free = Math.max(200, stage.h - stage.pad.top - stage.pad.bottom), wide = (stage.w - stage.pad.left - stage.pad.right) / free, tan = Math.tan(stage.cam.fov * Math.PI / 360) * free / stage.h, k = Math.PI / 180, t = V(...(v.t || stage.goal.t.toArray()));
   const az = v.az == null ? stage.view.az : v.az * k, el = v.el == null ? stage.view.el : v.el * k, turn = new T.Quaternion().setFromAxisAngle(V(1, 0, 0), el).multiply(new T.Quaternion().setFromAxisAngle(UP, az)), base = v.h || .78;
-  const need = list => { let h = base; const all = list.flatMap(corners).map(c => c.sub(t).applyQuaternion(turn)); for (let n = 0; n < 4; n++) { const D = v.r * h / tan; h = Math.max(base, ...all.map(c => Math.max(Math.abs(c.y), Math.abs(c.x) / wide) * D / Math.max(D * .3, D - c.z) / v.r)); } return h; };
-  const shown = L.order.map(i => P[i]).filter(o => o.placed || o === p), cap = Math.max(base, free / 500); let whole = need(shown) * 1.05;
+  const need = (list, h = base) => { const all = list.flatMap(o => o.isVector3 ? [o] : corners(o)).map(c => c.sub(t).applyQuaternion(turn)); for (let n = 0; n < 4; n++) { const D = v.r * h / tan; h = Math.max(base, ...all.map(c => Math.max(Math.abs(c.y), Math.abs(c.x) / wide) * D / Math.max(D * .3, D - c.z) / v.r)); } return h; };
+  const shown = L.order.map(i => P[i]).filter(o => o.placed || o === p), cap = Math.max(base, free / (stage.h > 500 ? 500 : 360)), spots = S.holds ? S.holds.items.filter(i => i.view === v && !i.ok).map(i => i.p.clone().addScaledVector(i.d, i.body ? 0 : .3 * i.s)) : []; let whole = need(shown) * 1.05;
   // всё собранное может влезть, если встать по центру: тогда так и встаём
   if (shown.length) { const was = t.clone(), all = shown.flatMap(corners).map(c => c.sub(t).applyQuaternion(turn)), mid = a => (Math.min(...a) + Math.max(...a)) / 2; t.add(V(mid(all.map(c => c.x)), mid(all.map(c => c.y)), 0).applyQuaternion(turn.clone().invert())); const w = need(shown) * 1.05; if (w <= cap) whole = w; else t.copy(was); }
-  return { ...v, t: t.toArray(), h: Math.max(base, Math.min(whole, cap), p ? need([p]) * 1.1 : 0) };
+  return { ...v, t: t.toArray(), h: Math.max(base, Math.min(whole, cap), p ? need([p]) * (stage.h > 500 ? 1.1 : 1.2) : 0, spots.length ? need(spots) * 1.2 : 0) };
 }
 // восемь углов детали на её месте, в координатах вещи
 const corners = p => [0, 1, 2, 3, 4, 5, 6, 7].map(i => V(p.box[i & 1 ? 'max' : 'min'].x, p.box[i & 2 ? 'max' : 'min'].y, p.box[i & 4 ? 'max' : 'min'].z).applyQuaternion(p.q).add(p.home));
@@ -132,24 +132,26 @@ const drawSub = (s, alert) => { $('sub').textContent = s; $('sub').className = a
 function say(name, text) { $('name').textContent = name; sub = text; subT = 0; drawSub(text); layout(); }
 function note(text) { drawSub(text, true); subT = stage.clock + 2.6; }
 const placed = () => L.order.filter(i => P[i].placed).length, step = () => `${placed() + 1} of ${COUNT}`;
-function screen(id) { document.body.dataset.screen = id; $('begin').hidden = $('bays').hidden = id !== 'title'; if (CFG.engines.length < 2) $('bays').hidden = true; $('sheet').hidden = id !== 'run'; $('garage').hidden = id === 'title'; layout(); }
+function screen(id) { document.body.dataset.screen = id; $('begin').hidden = $('bays').hidden = id !== 'title'; if (CFG.engines.length < 2) $('bays').hidden = true; $('sheet').hidden = id !== 'run'; $('garage').hidden = id === 'title'; layout(); if (id === 'title') centre(true); }
 
-const dock = { x: 0, y: 0, w: 0, h: 0 };
+// Лоток внизу, а у телефона на боку — столбиком справа (col). На широком экране слева текст, посередине вещь, справа выбор
+const dock = { x: 0, y: 0, w: 0, h: 0, col: false };
 function layout() {
   const w = innerWidth, h = innerHeight, id = document.body.dataset.screen, pad = stage.pad, d = $('dock').getBoundingClientRect();
   const other = stage.w !== w || stage.h !== h; if (other) stage.size(w, h);
-  Object.assign(dock, { x: d.x, y: d.y, w: d.width, h: d.height }); stage.fadeFrom(d.y - 34);
-  pad.top = id === 'run' ? 24 : $('head').getBoundingClientRect().bottom;
-  const side = id === 'run' && aside(); pad.right = side ? $('sheet').offsetWidth + 16 : 0;    // на боку шторка стоит справа от двигателя
-  pad.bottom = side ? 24 : id === 'title' ? h - ($('bays').hidden ? $('begin') : $('bays')).getBoundingClientRect().top : id === 'run' ? panel.height : S.showGoal ? h - d.y : 24;
+  const col = d.height > d.width, wide = aside(), H = $('head').getBoundingClientRect(), gap = h <= 480 ? 14 : 24;
+  Object.assign(dock, { x: d.x, y: d.y, w: d.width, h: d.height, col }); if (col) stage.fadeFrom(0, d.x - 34); else stage.fadeFrom(d.y - 34);
+  pad.top = id === 'run' ? 24 : wide ? id === 'build' ? 24 : gap : H.bottom; pad.left = wide && id !== 'run' ? H.right * (id === 'title' ? .75 : .55) : 0;
+  const from = i => w - $(i).getBoundingClientRect().left; pad.right = !wide ? 0 : id === 'run' ? from('sheet') + 8 : id === 'title' ? from($('bays').hidden ? 'begin' : 'bays') : col ? w - d.x : pad.left;
+  pad.bottom = wide && (id === 'run' || id === 'title' || col) ? gap : id === 'title' ? h - ($('bays').hidden ? $('begin') : $('bays')).getBoundingClientRect().top : id === 'run' ? panel.height : S.showGoal ? h - d.y : 24;
   if (other && S.view?.r) { const { r, t, h } = frame(S.view, S.focus); if (t) stage.look({ r, t, h }); }      // окно растянули — кадр подобрать заново
 }
 
 /* ---------- детали под рукой ---------- */
 const cellOf = id => S.cells.findIndex(c => c.id === id);
-const fitOf = c => Math.min(dock.w / S.cells.length * .0084 / c.size.x, dock.h * .0094 / c.size.y, .66 * Math.max(1, dock.h / 132));
+const fitOf = c => { const n = S.cells.length, w = dock.col ? dock.w * 1.1 : dock.w / n, h = dock.col ? dock.h / n * .92 : dock.h; return Math.min(w * .0084 / c.size.x, h * .0094 / c.size.y, .66 * Math.max(1, (dock.col ? dock.w : dock.h) / 132)); };
 // ряд деталей стоит на нижнем краю: самая высокая касается его, остальные по её середине
-const cellPx = i => ({ x: dock.x + dock.w * (i + .5) / S.cells.length, y: dock.y + dock.h - 4 - Math.max(0, ...S.cells.map(c => fitOf(c) * c.size.y)) * 50 });
+const cellPx = i => dock.col ? { x: dock.x + dock.w / 2, y: dock.y + dock.h * (i + .5) / S.cells.length } : ({ x: dock.x + dock.w * (i + .5) / S.cells.length, y: dock.y + dock.h - 4 - Math.max(0, ...S.cells.map(c => fitOf(c) * c.size.y)) * 50 });
 const showQuat = (cell, sway) => TILT.clone().multiply(new T.Quaternion().setFromAxisAngle(UP, sway)).multiply(cell.q);
 function toHand(cell) {        // деталь лежит в держателе, центр детали — в его центре
   const p = P[cell.id], h = cell.holder; p.def.fit?.(p.obj); stage.hand.add(h); h.add(p.obj); p.obj.scale.setScalar(1); fan(p, 0); p.obj.quaternion.identity(); p.obj.position.copy(p.c).negate(); p.wires.forEach(x => { x.visible = false; });
@@ -196,7 +198,8 @@ function prompt() {
 const local = v => engine.localToWorld(v.clone()), slotPx = p => stage.px(local(p.home.clone().add(p.m)));
 
 // Деталь держится выше пальца, и чем выше ведёшь, тем больше фора: большой палец не тянется через весь экран
-const lift = (y0, y) => 62 + .22 * Math.max(0, y0 - y), fingerFor = (y, y0) => (y + 62 + .22 * y0) / 1.22;
+// деталь держится над пальцем; у лотка справа — чем ближе палец к нижнему краю, тем ниже, иначе до низа вещи не дотянуться
+const lift = (y0, y) => dock.col ? 62 * clamp((stage.h - y) / 90, 0, 1) : 62 + .22 * Math.max(0, y0 - y), fingerFor = (y, y0) => dock.col ? Math.min(y + 62, (y + stage.h * 62 / 90) / (1 + 62 / 90)) : (y + 62 + .22 * y0) / 1.22;
 function guideTo(p, once) { S.guide = { p, a: () => cellPx(cellOf(p.id)), b: () => { const q = slotPx(p); return { x: q.x, y: S.mouse ? q.y : fingerFor(q.y, cellPx(0).y) }; }, until: once ? stage.clock + 4.2 : 1e9 }; }
 /* Куда ставить, видно всегда: силуэт следующей детали светится на своём месте, пока её не взяли, а сама она подпрыгивает в лотке.
    Если рядом с местом пусто (новый узел собирают отдельно), палец сразу показывает движение */
@@ -209,7 +212,7 @@ function outline(dt) {
   S.lit = Math.min(1, S.lit + dt / .45); p.ghost.visible = true; if (S.guide?.p !== p) p.gm.uniforms.k.value = S.lit * (1 + Math.sin(stage.clock * 3.2) * .3);
   if ((S.nudge += dt) > 3.4 && !S.act && !calm) { S.nudge = 0; const c = S.cells[cellOf(p.id)]; if (c) c.hop = 1; }
 }
-const inView = p => { const q = corners(p).map(c => stage.px(local(c))), x = q.map(a => a.x), y = q.map(a => a.y), m = 24; return Math.max(...x) > m && Math.min(...x) < stage.w - m && Math.max(...y) > stage.pad.top + m && Math.min(...y) < dock.y - m; };
+const inView = p => { const q = corners(p).map(c => stage.px(local(c))), x = q.map(a => a.x), y = q.map(a => a.y), m = 24; return Math.max(...x) > m && Math.min(...x) < stage.w - m && Math.max(...y) > stage.pad.top + m && Math.min(...y) < (dock.col ? stage.h : dock.y) - m && (!dock.col || Math.min(...x) < dock.x - m); };
 function pulse(p, d = 1.7) { p.ghost.visible = true; tween(d, k => { p.gm.uniforms.k.value = Math.sin(k * Math.PI) * 1.1; }, EZ.line).then(() => { if (!S.drag) p.ghost.visible = false; }); }
 
 function grab(cell, x, y, touch) {
@@ -499,7 +502,7 @@ function helpUpdate(dt) {
   const on = !!j && S.offer && !S.auto && !S.drag?.auto; if (on === el.hidden) { el.hidden = !on; if (on) el.dataset.at = S.mode === 'build' ? 'tray' : 'mid'; }
   if (!on || S.mode === 'build' || !stage.settled) return;
   // без лотка кнопка стоит посередине, а если под ней точка, на которую надо нажать, — отходит в сторону
-  const w = $('ui').offsetWidth, x0 = (stage.w - w) / 2, y = el.offsetTop + 28, X = { mid: x0 + w / 2, right: x0 + w - 44, left: x0 + 44 }, pts = S.holds ? group().map(holdPx) : [spot()], free = at => pts.every(q => Math.hypot(q.x - X[at], q.y - y) > 76);
+  const w = $('ui').offsetWidth, x0 = (stage.w - w) / 2, y = el.offsetTop + 28, far = Math.min(w / 2 - 44, 196), X = { mid: x0 + w / 2, right: x0 + w / 2 + far, left: x0 + w / 2 - far }, pts = S.holds ? group().map(holdPx) : [spot()], free = at => pts.every(q => Math.hypot(q.x - X[at], q.y - y) > 76);
   if (!free(el.dataset.at)) el.dataset.at = Object.keys(X).find(free) || 'mid';
 }
 function help() {
@@ -597,9 +600,9 @@ function drawTitle() {
   for (const b of $('bays').children) { const e = CFG.engines.find(x => x.id === b.dataset.id), has = purse.own.has(e.id), done = purse.built.has(e.id); b.setAttribute('aria-pressed', e === E); const lack = before(e); b.setAttribute('aria-label', lack ? `${e.name}, locked. Build the ${lack.name} to unlock` : e.name); b.classList.toggle('locked', !has || !!lack); b.classList.toggle('ripe', !has && e === nx && purse.ready); b.lastElementChild.innerHTML = CFG.open ? e.short || e.name : has ? done ? 'Running' : 'Assemble' : `<svg><use href="#i-coin"/></svg>${e.price}`; }
   drawCoins();
 }
-let near0;
+var near0;
 // Выбранная карточка — в середину полки. Только когда полка уже на экране: скрытая не прокручивается
-function centre() { if (!CFG.open || near0 === E.id) return; const box = $('bays'), b = box.querySelector('[aria-pressed=true]'); if (b) box.scrollTo({ left: b.offsetLeft - (box.clientWidth - b.offsetWidth) / 2, behavior: calm || !near0 ? 'auto' : 'smooth' }); near0 = E.id; }
+function centre(again) { if (!CFG.open || !E || near0 === E.id && !again) return; if (again) near0 = null; const box = $('bays'), b = box.querySelector('[aria-pressed=true]'); if (b) box.scrollTo({ left: b.offsetLeft - (box.clientWidth - b.offsetWidth) / 2, top: b.offsetTop - (box.clientHeight - b.offsetHeight) / 2, behavior: calm || !near0 ? 'auto' : 'smooth' }); near0 = E.id; }
 function drawCoins() { const el = $('coins'), on = !!purse.next && (purse.built.size > 0 || purse.coins >= 1); el.hidden = !on; if (on) $('coinsN').textContent = `${Math.floor(purse.coins)} of ${purse.price}`; el.setAttribute('aria-label', on ? `Coins: ${$('coinsN').textContent}` : ''); }
 async function begin(resume) {
   if (S.mode === 'intro' || before(E)) return; initAudio(); if (!purse.own.has(E.id)) { if (!purse.buy()) return; play('coin', .9); $('c').classList.remove('pale'); }
@@ -621,7 +624,7 @@ async function autoPlace(id) {   // без жестов: VoiceOver и клави
 /* ---------- палец ---------- */
 const reach = () => Math.max(S.holds.reach || 58, Math.min(stage.w, stage.h) * .07);
 const root = $('app'), ptr = new Map(); S.mouse = matchMedia('(hover:hover) and (pointer:fine)').matches; let gap = 0, lastTap = { t: 0, x: 0, y: 0 };
-const cellAt = (x, y) => S.show > .8 && S.mode === 'build' && y > dock.y - 14 && x > dock.x && x < dock.x + dock.w ? S.cells[Math.floor((x - dock.x) / dock.w * S.cells.length)] : null;
+const cellAt = (x, y) => S.show > .8 && S.mode === 'build' && (dock.col ? x > dock.x - 14 && y > dock.y && y < dock.y + dock.h : y > dock.y - 14 && x > dock.x && x < dock.x + dock.w) ? S.cells[Math.floor((dock.col ? (y - dock.y) / dock.h : (x - dock.x) / dock.w) * S.cells.length)] : null;
 const near = (x, y, hub, r) => { const q = stage.px(local(hub)); return Math.hypot(q.x - x, q.y - y) < Math.max(78, r * stage.ppu); };
 root.addEventListener('pointerdown', e => {
   if (e.target.closest('.ui')) return; initAudio(); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.timeStamp }); try { root.setPointerCapture(e.pointerId); } catch {}
@@ -677,7 +680,7 @@ addEventListener('keydown', e => {
   const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k]; if (d) { e.preventDefault(); if (S.mode === 'align' && d[0]) alignTurn(-d[0] * .06); else if (S.mode === 'rock' && d[0]) rockBy(d[0] * 40); else if (S.mode === 'turn' && d[0]) turnBy(-d[0] * .3); else { stage.orbit(d[0] * 22, d[1] * 22); stage.letGo(); } }
 });
 addEventListener('keyup', e => { if (S.mode === 'run') sim.key?.(e.key, false); if (e.key === ' ' || e.key === 'Enter') { S.key = false; if (S.holds && S.act !== 'hold') holdStop(); } });
-addEventListener('resize', () => { layout(); if (S.mode === 'run') { tall = 0; reserve(); panel.fit(); } });
+addEventListener('resize', () => { layout(); if (S.mode === 'title') centre(true); if (S.mode === 'run') { tall = 0; reserve(); panel.fit(); } });
 
 /* ---------- кнопки ---------- */
 const panel = sheet($('sheet'), () => layout()), on = (id, f) => $(id).addEventListener('click', f); menu($('more'), $('menu'));

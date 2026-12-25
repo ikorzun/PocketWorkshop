@@ -43,7 +43,7 @@ export class Stage {
     this.goal = { ...this.view, t: this.view.t.clone() };
     this.spin = { x: 0, y: 0 }; this.auto = true;                          // auto: плывём к цели; иначе двигатель держит игрок
     this.body = { c: [-.7, 3, 0], w: 9, d: 4.2, low: 5.6 };                  // габариты мотора: по ним ложится тень
-    this.zoom = 1; this.shake = 0; this.clock = 0; this.pad = { top: 0, bottom: 0 };
+    this.zoom = 1; this.shake = 0; this.clock = 0; this.pad = { top: 0, bottom: 0, left: 0, right: 0 };
     this.build(); this.buildHand(); this.tone(false);
   }
   // светлый или тёмный фон: картинка позади, растворение под лотком, тень и контровой свет на деталях
@@ -79,7 +79,11 @@ export class Stage {
   }
   // пиксели экрана → координаты сцены «руки» (единица = 100 px)
   at(x, y) { return { x: (x - this.w / 2) / 100, y: (this.h / 2 - y) / 100 }; }
-  fadeFrom(y) { const H = this.h - y; this.fade.scale.set(this.w / 100, H / 100, 1); this.fade.position.y = this.at(0, y + H / 2).y; }
+  // мягкая подложка под лотком: снизу от y, а у лотка справа — от x
+  fadeFrom(y, x) {
+    const f = this.fade, side = x != null, d = side ? this.w - x : this.h - y, p = side ? this.at(x + d / 2, this.h / 2) : this.at(this.w / 2, y + d / 2);
+    f.scale.set((side ? this.h : this.w) / 100, d / 100, 1); f.rotation.z = side ? Math.PI / 2 : 0; f.position.x = p.x; f.position.y = p.y;
+  }
 
   // Плавно повернуть к ракурсу. Углы в градусах, t — точка двигателя, r — сколько вокруг неё показать, h — доля r, которая должна влезть по высоте
   look(v, now) {
@@ -111,15 +115,16 @@ export class Stage {
     v.r += (g.r * this.zoom - v.r) * (1 - Math.exp(-dt * 9)); v.t.lerp(g.t, k);
 
     const c = this.cam, tan = Math.tan(c.fov * Math.PI / 360), free = Math.max(.3, (this.h - this.pad.top - this.pad.bottom) / this.h);
-    const D = this.dist = Math.max(v.r / (tan * c.aspect * (1 - (this.pad.right || 0) / this.w)), v.r * (v.h = v.h == null || g.h == null ? g.h || .78 : v.h + (g.h - v.h) * (1 - Math.exp(-dt * 9))) / (tan * free));
+    const D = this.dist = Math.max(v.r / (tan * c.aspect * (1 - (this.pad.left + this.pad.right) / this.w)), v.r * (v.h = v.h == null || g.h == null ? g.h || .78 : v.h + (g.h - v.h) * (1 - Math.exp(-dt * 9))) / (tan * free));
     this.shake *= Math.exp(-dt * 9);
     const T0 = this.turn, bob = calm ? 0 : this.air = (this.air ?? 1) + ((this.still ? 0 : 1) - (this.air ?? 1)) * (1 - Math.exp(-dt * 4)), t = this.clock, q = T0.quaternion.copy(qx(v.el)).multiply(qy(v.az));
     T0.position.copy(v.t).applyQuaternion(q).negate();
-    T0.position.y += bob * Math.sin(t * 1.25) * .07 + Math.sin(performance.now() * .09) * this.shake * .035;
+    T0.position.y += bob * Math.sin(t * 1.25) * .07 * Math.min(1, v.r / 4) +      // вблизи вещь покачивается слабее, иначе мелкая деталь уходит из-под пальца
+       Math.sin(performance.now() * .09) * this.shake * .035;
     this.engine.rotation.z = Math.sin(performance.now() * .07) * this.shake * .0022;
     c.position.set(0, 0, D); c.near = Math.max(1, D - 40); c.far = D + 80;
     const off = (this.pad.top - this.pad.bottom) / 2; this.off = (this.off ?? off) + (off - (this.off ?? off)) * k;
-    this.offX = (this.offX ?? 0) + ((this.pad.right || 0) / 2 - (this.offX ?? 0)) * k;
+    this.offX = (this.offX ?? 0) + ((this.pad.right - this.pad.left) / 2 - (this.offX ?? 0)) * k;
     c.setViewOffset(this.w, this.h, this.offX, -this.off, this.w, this.h);
     this.ppu = this.h / (2 * D * tan);
     const b = this.blob, B = this.body, m = new T.Vector3(...B.c).applyQuaternion(q).add(T0.position), wide = Math.hypot(Math.cos(v.az) * B.w, Math.sin(v.az) * B.d);

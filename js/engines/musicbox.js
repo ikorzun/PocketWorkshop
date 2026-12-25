@@ -91,7 +91,7 @@ const LEVEL = {
   service: [], unpack: s => { s.lidGoal = 0; },
   start: { task: 'Wind it up', tip: 'Turn the key clockwise', view: v(-62, 14, 4, 40, 18, -4), hub: at(74, AY, AZ), axis: [1, 0, 0], dial: at(78, AY, AZ), dialR: 1.35, r: 1.9, dir: -1, oneway: true },
   parts: {
-    bed: { name: 'Bedplate', task: 'Start with the bedplate', tip: 'Drag the part up to its outline', first: 'bedplate', snd: 'brass', take: 'brass', heavy: true, needs: [], ins: [0, 1.6, 0], show: [.5, -.5, 0], view: v(-24, 34, 4.5, 0, 4, 0) },
+    bed: { name: 'Bedplate', task: 'Start with the bedplate', tip: 'Drag the part to its outline', first: 'bedplate', snd: 'brass', take: 'brass', heavy: true, needs: [], ins: [0, 1.6, 0], show: [.5, -.5, 0], view: v(-24, 34, 4.5, 0, 4, 0) },
     brL: { name: 'Left bearing', task: 'Stand the left bearing', first: 'left bearing', snd: 'mesh', take: 'brass', needs: ['bed'], ins: [0, 1.8, 0], show: [.3, -.8, 0], view: v(-38, 30, 3.5, -26, 12, 0), bolts: screw(FOOT.brL) },
     cyl: { name: 'Pinned cylinder', task: 'Slide in the pinned cylinder', tip: '323 pins, three tunes', first: 'cylinder', snd: 'case', take: 'brass', heavy: true, slow: true, needs: ['brL'], ins: [2.6, 0, 0], show: [.3, -.6, 0], view: v(-22, 26, 4, -4, 14, 0) },
     brM: { name: 'Middle bearing', task: 'Close the cylinder with the next bearing', first: 'middle bearing', snd: 'mesh', take: 'brass', needs: ['cyl'], ins: [1.8, 0, 0], show: [.3, -.8, 0], view: v(-36, 28, 3.4, 16, 13, -2), rock: { axis: [0, 1, 0], d: [1, 0, 0], a: .07, travel: .2, hub: at(22, AY, AZ), n: 4, tick: 'mesh', snd: 'mesh', task: 'Ease it over the end of the shaft' }, bolts: screw(FOOT.brM) },

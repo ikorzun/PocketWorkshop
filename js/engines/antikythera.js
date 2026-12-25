@@ -125,7 +125,7 @@ const LEVEL = {
   trays: [['plate', 'b2', 'c'], ['l', 'm'], ['moon', 'd', 'e12'], ['e3', 'e5', 'k1'], ['k2', 'e6', 'a1'], ['n', 'f', 'g'], ['back', 'pm', 'ps'], ['b1', 'front'], ['sunp', 'moonp'], ['case', 'crank']], service: [],
   start: { task: 'Turn the crank', tip: 'You are winding time itself', view: v(-60, 10, 2.5, 60, 0, 0, 1), hub: at(100, 0, -5.5), axis: [1, 0, 0], dial: at(116, 0, -5.5), dialR: .95, r: 1.2, dir: 1, oneway: true },
   parts: {
-    plate: { name: 'Main plate', task: 'Start with the main plate', tip: 'Drag the part up to its outline', first: 'main plate', snd: 'brass', take: 'brass', heavy: true, needs: [], ins: [0, 0, 1.6], show: [-.3, .5, 0], view: FACEV },
+    plate: { name: 'Main plate', task: 'Start with the main plate', tip: 'Drag the part to its outline', first: 'main plate', snd: 'brass', take: 'brass', heavy: true, needs: [], ins: [0, 0, 1.6], show: [-.3, .5, 0], view: FACEV },
     b2: { name: 'Sun wheel', task: 'Drop in the Sun wheel', tip: '64 teeth, one turn a year', first: 'Sun wheel', snd: 'camgear', take: 'brass', needs: ['plate'], ins: [0, 0, 1.6], show: [-.6, .5, 0], view: v(-22, 22, 1.8, 0, 0, 4) },
     c: { name: 'Moon train, first pair', task: 'Set the first Moon pair', tip: '38 and 48 teeth', first: 'first Moon pair', snd: 'camgear', take: 'brass', needs: ['b2'], ins: [0, 0, 1.4], show: [-.6, .5, 0], view: v(-10, 24, 1.8, -14, 0, 4), rock: MESH(F, F), bolts: peg([c], 5.72, F, .38) },
     l: { name: 'Calendar train, first pair', task: 'Set the first calendar pair', tip: '38 and 53 teeth', first: 'first calendar pair', snd: 'camgear', take: 'brass', needs: ['c'], ins: [0, 0, 1.4], show: [-.6, .5, 0], view: v(-26, 24, 1.9, 12, 6, 4), rock: MESH(F, F), bolts: peg([l], 5.72, F, .38) },

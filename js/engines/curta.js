@@ -201,7 +201,7 @@ const LEVEL = {
   service: [],
   start: { task: 'Turn the crank', tip: 'Clockwise, one full turn', view: v(-14, 44, 3.6, 7, 1.4), hub: [0, 9.6, 0], dial: [0, 9.7, 0], dialR: 2.35, r: 2.2, axis: UPV, dir: -1, oneway: true },
   parts: {
-    plate: { name: 'Base plate', task: 'Start with the base plate', tip: 'Drag the part up to its outline', first: 'base plate', snd: 'base', take: 'steel', heavy: true, needs: [], ins: [0, 2.6, 0], show: [.5, .3, 0], view: LOW },
+    plate: { name: 'Base plate', task: 'Start with the base plate', tip: 'Drag the part to its outline', first: 'base plate', snd: 'base', take: 'steel', heavy: true, needs: [], ins: [0, 2.6, 0], show: [.5, .3, 0], view: LOW },
     axle: { name: 'Main shaft', task: 'Drop in the main shaft', first: 'main shaft', snd: 'shaft', needs: ['plate'], ins: [0, 3, 0], show: [0, 0, .9], view: v(-30, 26, 3.4, 4.2), rock: { axis: UPV, d: UPV, a: .5, travel: .7, hub: [0, 5, 0], n: 5, tick: 'wtick', snd: 'shaft', task: 'Work the shaft down' } },
     wheel: { name: 'Ratchet wheel', task: 'Fit the ratchet wheel from below', first: 'ratchet wheel', snd: 'wwheel', needs: ['axle'], ins: [0, -2, 0], show: [-.9, 0, 0], view: UNDER, fit: o => { o.userData.pin.position.x = 1.3; }, fitted: o => { o.userData.pin.position.x = 0; }, press: { points: [{ p: [1.0, .8, 0], d: [1, 0, 0] }], task: 'Push the pin through the shaft', tip: 'Press and hold', time: .8, snd: 'wtight', view: v(40, -22, 2.6, 1.2), move: (o, k) => { o.userData.pin.position.x = 1.3 * (1 - k[0]); } } },
     pawl: { name: 'Pawl', task: 'Hang the pawl on the ratchet', first: 'pawl', snd: 'thin', needs: ['wheel'], ins: [0, -1.6, 0], rot: [0, -90 * RAD, 0], show: [-.9, 0, 0], view: UNDER, bolts: [{ ...slot(16.6, -90, 12.2), len: .95 }],

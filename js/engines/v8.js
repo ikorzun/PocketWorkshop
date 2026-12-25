@@ -209,7 +209,7 @@ const LEVEL = {
   service: [], unpack: s => { s.th = 0; },
   start: { task: 'Start it up', tip: 'Turn the front pulley, the starter will help', more: 'It’s catching, keep turning', view: v(-22, 8, 6.2, 0, 3.4, 5), hub: at(0, 0, 13.6), axis: FW, dial: at(0, 0, 15.8), dialR: 1.55, r: 2.1, dir: -1, oneway: true },
   parts: {
-    block: { name: 'Engine block', task: 'Start with the block', tip: 'Drag the part up to its outline', first: 'block', snd: 'iron', take: 'steel', heavy: true, needs: [], ins: [0, 1.8, 0], show: [.35, -.5, 0], view: v(-30, 28, 6.6, 0, 4.4, 0) },
+    block: { name: 'Engine block', task: 'Start with the block', tip: 'Drag the part to its outline', first: 'block', snd: 'iron', take: 'steel', heavy: true, needs: [], ins: [0, 1.8, 0], show: [.35, -.5, 0], view: v(-30, 28, 6.6, 0, 4.4, 0) },
     crank: { name: 'Crankshaft', task: 'Lift the crankshaft in from below', tip: 'Four throws, each a quarter turn apart', first: 'crankshaft', snd: 'shaft', take: 'steel', heavy: true, slow: true, needs: ['block'], ins: [0, -2.4, 0], show: [.3, -.6, 0], view: LOWV },
     mains: { name: 'Main caps', task: 'Close it with the main caps', first: 'main caps', snd: 'rodcap', take: 'steel', heavy: true, needs: ['crank'], ins: [0, -1.8, 0], show: [-.5, .5, 0], view: LOWV, bolts: nut([[-1.87, -1, 8.8], [1.87, -1, 8.8], [1.87, -1, -8.8], [-1.87, -1, -8.8]], DN, .9).map(b => ({ ...b, len: .75 })),
       turn: { axis: FW, dir: -1, hub: at(0, 0, 10), dial: at(0, 0, 14.6), r: 1.5, reach: 3.4, turns: 1, clicks: 12, end: 'tight', task: 'Spin the crankshaft', tip: 'It must turn freely', view: v(-34, -14, 5.8, 0, 2.5, 3) } },

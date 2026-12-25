@@ -101,7 +101,7 @@ const LEVEL = {
   service: [],
   start: { task: 'Lock it', tip: 'Spin the dial to the left', view: v(-8, 8, 4.9, 0, 0, 0, 1.05), hub: at(0, 0, 8), dial: at(0, 0, 14), dialR: 3.45, r: 3.2, dir: 1, oneway: true },
   parts: {
-    door: { name: 'Door', task: 'Start with the door', tip: 'Drag the part up to its outline', first: 'door', snd: 'base', take: 'steel', heavy: true, needs: [], ins: [0, 2.6, 0], show: [.2, PI - .5, 0], view: BACK },
+    door: { name: 'Door', task: 'Start with the door', tip: 'Drag the part to its outline', first: 'door', snd: 'base', take: 'steel', heavy: true, needs: [], ins: [0, 2.6, 0], show: [.2, PI - .5, 0], view: BACK },
     tube: { name: 'Spindle tube', task: 'Start the spindle tube in its hole', first: 'spindle tube', snd: 'brass', needs: ['door'], ins: [0, 0, -2], show: [.3, .9, 0], view: v(160, 16, 3.4, 0, 0, -8), tap: { points: [at(0, 0, -11.6)], d: DZ, travel: .3, hits: 3, snd: 'hit', end: 'brass', task: 'Tap the tube home' } },
     glass: { name: 'Glass plate', task: 'Lay the glass plate over it', tip: 'If someone drills it, it shatters and jams the bolt', first: 'glass plate', snd: 'glass', take: 'glass', needs: ['tube'], ins: [0, 0, -2], show: [.2, PI - .5, 0], view: BACK },
     case: { name: 'Lock case', task: 'Put the lock case on', first: 'lock case', snd: 'case', take: 'steel', heavy: true, needs: ['glass'], ins: [0, 0, -2.2], show: [.2, PI - .5, 0], view: v(158, 16, 4.1, -6, 3, -20), bolts: MOUNT.map(([x, y]) => ({ ...back(x, y, -15.05, .5, 'slim'), len: 1.35 })) },
