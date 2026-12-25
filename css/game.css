@@ -9,7 +9,7 @@
   --glass:rgba(255,255,255,.64);--edge:rgba(0,0,0,.11);
   --low-paper:var(--paper);--veil:253,253,254;--glass-menu:rgba(255,255,255,.78);--glass-sheet:rgba(255,255,255,.74);--glass-ask:rgba(255,255,255,.8);--solid:#f7f7f9;
   --ink:rgba(40,40,46,.86);--grip:rgba(60,60,67,.3);--dim:rgba(60,60,67,.18);--danger:#e9152d;--link:#0068d6;
-  --t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--low:max(var(--b),14px);--spring:cubic-bezier(.3,1.35,.5,1)}
+  --t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--low:max(var(--b),14px);--out:max(0px,(100vw - 480px)/2);--spring:cubic-bezier(.3,1.35,.5,1)}
 /* тёмный фон: глубокий карбон, кверху уходит в чёрный. Верхний край страницы чёрный, нижний карбоновый — как у картинки сцены (scene.js, BACK.dark) */
 :root[data-theme=dark]{color-scheme:only dark;--paper:#000;--low-paper:#1b1d20;--veil:0,0,0;
   --blue:#0091ff;--red:#ff4245;--green:#30d158;--yellow:#ffd600;
@@ -35,7 +35,7 @@ svg{width:1.4rem;height:1.4rem;flex:none;display:block}
 
 #ui{position:absolute;inset:0;margin:auto;max-width:480px;pointer-events:none}
 .ui{pointer-events:auto}
-/* край прокрутки под заголовком: двигатель уходит под текст, текст читается */
+/* край прокрутки под заголовком: вещь уходит под текст, текст читается; ещё у текста ореол цвета фона (#head) */
 #app::before{content:"";position:absolute;inset:0 0 auto;height:calc(var(--t) + 116px);background:linear-gradient(rgba(var(--veil),.5) 30%,rgba(var(--veil),.38) 62%,rgba(var(--veil),0));z-index:0;pointer-events:none;transition:opacity .4s}
 /* Края для Safari 26+. Он ищет у середины края закреплённый элемент во всю ширину, толще 10 px и с непрозрачным фоном: его цветом заливает место под своей панелью
    и убирает там собственное затемнение (в тёмной теме оно серое). Нижняя заходит за экран, видно 5 px; тень — мягкий край для сцены, деталей и теней кнопок */
@@ -43,21 +43,26 @@ svg{width:1.4rem;height:1.4rem;flex:none;display:block}
 .edge.top{top:0;height:12px}.edge.low{bottom:-11px;background-color:var(--low-paper);box-shadow:0 0 4px 1px var(--low-paper)}      /* верхняя целиком на экране: выдвинутую за край Safari не учитывал, и сверху оставался серый градиент */
 body[data-screen=run] #app::before{opacity:0}      /* заголовка нет — и растворять двигатель под ним незачем */
 #c{z-index:-1}
-#head{position:absolute;top:calc(var(--t) + 12px);left:20px;right:84px;min-height:44px;display:flex;flex-direction:column;justify-content:center}
+/* --out — от колонки в 480 px до края окна: в широком окне название стоит у левого края, кнопки у правого */
+#head{position:absolute;top:calc(var(--t) + 12px);left:calc(20px - var(--out));right:84px;text-shadow:0 0 3px rgba(var(--veil),.75),0 0 14px rgba(var(--veil),.9);min-height:44px;display:flex;flex-direction:column;justify-content:center}
 #name{font-size:1.294rem;line-height:1.27;font-weight:700;letter-spacing:-.012em;text-wrap:balance}
 #sub{font-size:.882rem;line-height:1.333;color:var(--label2);font-variant-numeric:tabular-nums}
 #sub.alert{color:var(--label);font-weight:600}
-/* название игры в овальной рамке — в одной строке с кнопкой «Ещё» */
-#logo{position:absolute;left:20px;top:calc(var(--t) + 21.25px);width:auto;height:25.5px}body:not([data-screen=title]) #logo{display:none}
-[data-screen=title] #head{top:calc(var(--t) + 64px);right:20px}
+/* название игры в овальной рамке — в одной строке с кнопками */
+#logo{position:absolute;left:calc(20px - var(--out));top:calc(var(--t) + 21.25px);width:auto;height:25.5px}body:not([data-screen=title]) #logo{display:none}
+[data-screen=title] #head{top:calc(var(--t) + 64px);right:calc(20px - var(--out))}
 [data-screen=title] #name{font-size:2rem;line-height:1.206;letter-spacing:-.018em}
 [data-screen=title] #sub{font-size:1rem;margin-top:4px}
 [data-screen=run] #head,[data-screen=run] #hint{display:none}
 
-#more{position:absolute;top:calc(var(--t) + 12px);right:16px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;transition:transform .35s var(--spring)}
-#more:active{transform:scale(1.12)}
-[data-screen=title] #menu :is(hr,#restart,#hint){display:none}
-#menu{position:absolute;top:calc(var(--t) + 12px);right:16px;width:min(270px,calc(100% - 32px));padding:10px;border-radius:30px;--glass:var(--glass-menu);transform-origin:calc(100% - 22px) 22px;transition:transform .34s var(--spring),opacity .16s;z-index:3}
+/* звук и фон — отдельными кнопками. «Ещё» нужна только у начатой и готовой вещи; на узком экране во время сборки место отдано заданию, и звук с фоном лежат в «Ещё» */
+#keys{position:absolute;top:calc(var(--t) + 12px);right:calc(16px - var(--out));display:flex;gap:10px}
+#keys button{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;transition:transform .35s var(--spring)}
+#keys button:active{transform:scale(1.12)}
+[data-screen=title] #more,#menu :is(#soundRow,#toneRow){display:none}
+@media(max-width:599px){[data-screen=build] #keys :is(#sound,#tone){display:none}[data-screen=build] #menu :is(#soundRow,#toneRow){display:flex}}
+@media(min-width:600px){[data-screen=build] #head{right:calc(188px - var(--out))}}
+#menu{position:absolute;top:calc(var(--t) + 12px);right:calc(16px - var(--out));width:min(270px,calc(100% - 32px));padding:10px;border-radius:30px;--glass:var(--glass-menu);transform-origin:calc(100% - 22px) 22px;transition:transform .34s var(--spring),opacity .16s;z-index:3}
 #menu[data-open=false]{transform:scale(.16);opacity:0;pointer-events:none;transition:transform .2s ease-in,opacity .2s}
 #menu button{display:flex;align-items:center;gap:14px;width:100%;min-height:44px;padding:8px 12px;border-radius:20px;text-align:left}
 #menu button:active{background:var(--fill)}
@@ -88,7 +93,7 @@ body[data-screen=run] #app::before{opacity:0}      /* заголовка нет 
 #bays span{display:flex;align-items:center;gap:4px;font-size:.765rem;line-height:1.3;color:var(--label2);font-variant-numeric:tabular-nums;transition:color .25s}
 #bays [aria-pressed=true] span{color:var(--label)}
 #bays svg{width:.95rem;height:.95rem}
-#coins{position:absolute;top:calc(var(--t) + 16px);right:70px;height:36px;padding:0 13px 0 9px;border-radius:18px;display:flex;align-items:center;gap:6px;font-size:.882rem;font-weight:600;font-variant-numeric:tabular-nums}
+#coins{position:absolute;top:calc(var(--t) + 16px);right:calc(124px - var(--out));height:36px;padding:0 13px 0 9px;border-radius:18px;display:flex;align-items:center;gap:6px;font-size:.882rem;font-weight:600;font-variant-numeric:tabular-nums}
 #coins svg{width:1.18rem;height:1.18rem}
 body:not([data-screen=title]) #coins{display:none}
 #coins.hop svg{animation:hop .5s var(--spring)}
@@ -155,33 +160,35 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.25);background:
 
 /* большое окно: лоток крупнее, полка показывает все модели сразу */
 @media(min-width:700px) and (min-height:560px){#dock{left:50%;right:auto;width:min(680px,100vw - 48px);transform:translateX(-50%);height:clamp(116px,17vh,190px)}#help[data-at=tray]{bottom:calc(var(--low) + clamp(116px,17vh,190px) + 11px)}#bays.strip{left:50%;right:auto;width:min(1052px,100vw);transform:translateX(-50%)}}
+/* вещи отдано всё окно, название лежит поверх неё: растворять под ним нужно только угол */
+@media(min-width:501px) and (min-height:501px){#app::before{inset:0 auto auto 0;width:min(70%,460px);height:240px;background:linear-gradient(90deg,rgba(var(--veil),.5) 45%,rgba(var(--veil),0));-webkit-mask:linear-gradient(#000 45%,#0000);mask:linear-gradient(#000 45%,#0000)}}
 @media(max-height:700px){#bays{--pic:52px}#bays img{height:52px}[data-screen=title] #head{top:calc(var(--t) + 58px)}#logo{height:22.5px;top:calc(var(--t) + 22.75px)}}
 @media(max-height:480px){[data-screen=title] #head{top:54px}#bays{max-width:280px;margin-left:auto;gap:4px}#bays{--pic:44px}#bays img{height:44px}[data-screen=title] #ui{max-width:none}#coins{right:auto;left:20px;top:auto;bottom:16px}#dock{height:84px}#help[data-at=tray]{bottom:calc(var(--low) + 95px)}#begin{max-width:280px;margin-left:auto}#sheet{max-width:384px;margin-left:auto}[data-screen=run] #ui{max-width:none}}
 /* Широкий экран (то же условие — aside() в ui.js): слева название и текст, посередине вещь во всю высоту, справа выбор — сетка вещей, лоток или шторка */
 @media(orientation:landscape) and (max-height:480px),(orientation:landscape) and (min-width:900px){
-  :root{--gl:max(clamp(20px,2.4vw,40px),var(--l));--gr:max(16px,var(--r));--col:clamp(150px,23vw,320px);--side:clamp(236px,31vw,400px)}
+  :root{--gl:max(clamp(20px,2.4vw,40px),var(--l));--gr:max(16px,var(--r));--col:clamp(150px,23vw,320px);--side:clamp(236px,31vw,400px);--out:0px}
   #ui#ui{max-width:none}
   #logo#logo{left:var(--gl)}#head#head{left:var(--gl);right:auto;width:min(42vw,440px)}[data-screen=title] #head#head{width:auto;right:calc(var(--gr) + var(--side) + 16px)}
-  #head{text-shadow:0 0 3px rgba(var(--veil),.75),0 0 14px rgba(var(--veil),.9)}#sub{max-width:var(--col);text-wrap:balance}      /* текст лежит поверх вещи: ореол цвета фона держит его читаемым */
+  #sub{max-width:var(--col);text-wrap:balance}
   [data-screen=title] #name{font-size:clamp(1.5rem,3.7vw,2.7rem)}
   #app::before{inset:0 auto 0 0;width:calc(var(--gl) + var(--col) + 40px);height:min(100%,340px);background:linear-gradient(90deg,rgba(var(--veil),.5) 45%,rgba(var(--veil),0));-webkit-mask:linear-gradient(#000 45%,#0000);mask:linear-gradient(#000 45%,#0000)}
-  #more,#menu{right:var(--gr)}
+  #keys,#menu{right:var(--gr)}
   #bays#bays.strip{left:auto;right:var(--gr);top:calc(var(--t) + var(--roof) - 10px);bottom:calc(var(--low) + 62px);width:var(--side);max-width:none;transform:none;margin:0;padding:10px 0;display:grid;grid-auto-flow:row;grid-template-columns:repeat(3,1fr);align-content:space-between;grid-auto-columns:auto;gap:4px;overflow:hidden auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-mask:linear-gradient(#0000,#000 10px,#000 calc(100% - 10px),#0000);mask:linear-gradient(#0000,#000 10px,#000 calc(100% - 10px),#0000)}
   #begin#begin{left:auto;right:var(--gr);width:var(--side);max-width:none;margin:0}
   #sheet#sheet{left:auto;right:var(--gr);bottom:max(16px,var(--b));width:400px;max-width:none;margin:0}
   #help[data-at=tray],#help[data-at=right]{right:calc(50% - 224px)}#help[data-at=left]{left:calc(50% - 224px)}
 }
-/* полка: не больше трёх столбцов, от кнопки «Ещё» до «Собрать»; картинки берут высоту окна, пока помещаются все ряды */
+/* полка: не больше трёх столбцов, от кнопок до «Собрать»; картинки берут высоту окна, пока помещаются все ряды */
 @media(orientation:landscape) and (min-width:900px) and (min-height:481px){
   :root{--roof:clamp(68px,8.5vh,96px)}
   #bays{--pic:clamp(50px,calc((100vh - var(--t) - var(--roof) - var(--low) - 72px)/var(--rows,7) - 34px),140px)}#bays img{height:var(--pic)}#bays button{padding:5px 4px 6px}#bays .key{top:calc(5px + var(--pic)/2)}
 }
 @media(orientation:landscape) and (min-width:1600px) and (min-height:900px){:root{--side:460px}}
-/* телефон на боку: высоты мало — лоток встаёт столбиком справа, кнопка «Ещё» всегда внизу слева */
+/* телефон на боку: высоты мало — лоток встаёт столбиком справа, кнопки всегда внизу слева, «Ещё» — у самого края */
 @media(orientation:landscape) and (max-height:480px){
   :root{--tray:clamp(92px,13.5vw,124px)}
   #logo#logo{top:calc(var(--t) + 16px)}#head#head{top:calc(var(--t) + 12px)}[data-screen=title] #head#head{top:calc(var(--t) + 50px)}
-  #more#more{top:auto;right:auto;left:max(16px,var(--l));bottom:calc(var(--low) + 6px)}
+  #keys#keys{top:auto;right:auto;left:max(16px,var(--l));bottom:calc(var(--low) + 6px)}#more{order:-1}
   #menu#menu{top:auto;right:auto;left:max(16px,var(--l));bottom:calc(var(--low) + 6px);transform-origin:22px calc(100% - 22px)}
   #bays#bays.strip{top:auto;bottom:calc(var(--low) + 66px);max-height:calc(100% - var(--low) - 68px)}
   #sheet#sheet{right:max(8px,var(--r));bottom:max(8px,calc(var(--b) - 14px));width:clamp(300px,45vw,384px)}
