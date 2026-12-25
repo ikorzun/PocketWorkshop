@@ -1,7 +1,7 @@
 // Архив для Playgama: node tools/playgama/build.mjs [название] [папка]
 // Та же игра, но с Bridge SDK вместо браузерных сохранений, без чужих марок и без комментариев в коде.
 import fs from 'fs'; import path from 'path'; import { execFileSync } from 'child_process'; import { transform } from 'esbuild';
-const here = new URL('.', import.meta.url).pathname, root = path.resolve(here, '../..'), name = process.argv[2] || 'Pocket Workshop', out = path.resolve(process.argv[3] || path.join(root, 'dist/playgama')), SDK = 'https://bridge.playgama.com/v2/stable/playgama-bridge.js';
+const here = new URL('.', import.meta.url).pathname, root = path.resolve(here, '../..'), name = process.argv[2] || 'Sparescrew', out = path.resolve(process.argv[3] || path.join(root, 'dist/playgama')), SDK = 'https://bridge.playgama.com/v2/stable/playgama-bridge.js';
 fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
 const read = f => fs.readFileSync(path.join(root, f), 'utf8'), put = (f, s) => { fs.mkdirSync(path.dirname(path.join(out, f)), { recursive: true }); fs.writeFileSync(path.join(out, f), s); };
 // модули: только те, до которых доходит цепочка импортов
@@ -12,7 +12,7 @@ const page = read('index.html'), files = [...[...seen.keys()], ...[...page.match
 put('js/main.js', (await transform(fs.readFileSync(here + 'main.js', 'utf8').replace('= FILES;', `= ${JSON.stringify(files)};`), { minify: true, format: 'esm', target: 'es2022' })).code);
 put('index.html', page.replace(/<!--(?!\[)[\s\S]*?-->\n?/g, '').replace(/<link rel="(module)?preload"[^>]*>\n/g, '').replace(/<meta name="description"[^>]*>\n/, '')
   .replace('<head>\n', `<head>\n<script src="${SDK}"></script>\n`).replace('<html lang="en">', '<html lang="en" class="early">').replace('</style>', 'html.early body{visibility:hidden}</style>')
-  .replaceAll('Pocket Workshop', name).replace('js/all-main.js', 'js/main.js'));
+  .replaceAll('Sparescrew', name).replace('js/all-main.js', 'js/main.js'));
 fs.copyFileSync(here + 'playgama-bridge-config.json', path.join(out, 'playgama-bridge-config.json'));
 for (const d of ['css', 'fonts', 'img', 'sfx']) fs.cpSync(path.join(root, d), path.join(out, d), { recursive: true });
 fs.cpSync(here + 'img', path.join(out, 'img'), { recursive: true }); // те же картинки, но без чужих марок
