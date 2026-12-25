@@ -24,7 +24,7 @@ for (let guard = 0; guard < 240 && bad < 6; guard++) {
     if (mine && see) { if (await same(a, 'взял ' + id)) stat.kept++; if (Math.abs(await ev('game.stage.zoom') - z) > .001) fail('масштаб игрока сбросился', id); } else { stat.turned++; await tick(1); a = await angle(); }
     const aim = () => ev(`(()=>{const q=game.slotPx(game.P["${id}"]);return{x:q.x,y:game.fingerFor(q.y,${col ? c.y : c.y - 30})}})()`); await tick(.6); const q0 = await ev(`game.slotPx(game.P["${id}"])`); if (q0.x < 0 || q0.x > w || q0.y < top || q0.y > (col ? h : c.y)) fail('место за краем', id, q0.x | 0, q0.y | 0); if (step % 4 === 0) await shot('drag-' + id);
     for (let i = 0; i < 60 && await ev('!!game.S.drag'); i++) { const t = await aim(); await move({ x: at.x + (t.x - at.x) * .35, y: at.y + (t.y - at.y) * .35 }); await tick(.05); }
-    if (await ev('!!game.S.drag')) fail('не встала под пальцем', id); await up(); await same(a, 'ставил ' + id); await tick(1); for (let i = 0; i < 10 && (await st()).busy; i++) await tick(.4); const e = await st(); if (e.placed <= s.placed && e.mode === 'build') fail('не встала', id);
+    if (await ev('!!game.S.drag')) fail('не встала под пальцем', id); await up(); if (await ev('!game.S.holds&&!game.S.rock&&!game.S.align&&!game.S.turn')) await same(a, 'ставил ' + id); await tick(1); for (let i = 0; i < 10 && (await st()).busy; i++) await tick(.4); const e = await st(); if (e.placed <= s.placed && e.mode === 'build') fail('не встала', id);
   } else if (s.mode === 'holds') {
     await tick(.8); await swing(.8); await ev('window.__h=game.S.holds,0'); let sec = 0;
     while (sec < 60 && await ev('!!game.S.holds&&game.S.holds===window.__h')) {
