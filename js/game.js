@@ -686,6 +686,13 @@ on('fresh', async () => { if (purse.built.has(E.id)) { initAudio(); toRun(); } e
 function leave(id) { save(); initAudio(); toTitle(id); }
 on('restart', async () => { if (await confirm('Start over?', W.apart, 'Start Over')) begin(false); });
 on('sound', () => { initAudio(); setMuted(!isMuted()); store.set({ mute: isMuted() }); drawSound(); });
+on('tone', () => { store.set({ dark: !stage.dark }); setTone(); });
+// светлый или тёмный фон: игрок выбирает в меню, выбор помнится
+function setTone() {
+  const dark = stage.dark = !!store.get().dark, root = document.documentElement; if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme; stage.tone(dark);
+  document.querySelector('meta[name=theme-color]').content = dark ? '#000000' : '#fdfdfe'; document.querySelector('meta[name=color-scheme]').content = dark ? 'only dark' : 'only light';
+  $('tone').querySelector('span').textContent = dark ? 'Light Background' : 'Dark Background'; $('tone').querySelector('use').setAttribute('href', dark ? '#i-sun' : '#i-moon');
+}
 function drawSound() { $('sound').querySelector('span').textContent = isMuted() ? 'Turn Sound On' : 'Turn Sound Off'; $('sound').querySelector('use').setAttribute('href', isMuted() ? '#i-mute' : '#i-sound'); }
 if (CFG.open) $('bays').classList.add('strip'); $('bays').addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) $('bays').scrollLeft += e.deltaY; }, { passive: true });
 if (CFG.engines.length > 1) $('bays').replaceChildren(...CFG.engines.map(e => { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = e.id; b.setAttribute('aria-label', e.name); b.innerHTML = `<img src="img/${e.id}.webp" alt="" draggable="false"><svg class="key"><use href="#i-lock"/></svg><span></span>`; b.addEventListener('click', () => { initAudio(); if (e !== E) { play('rail', .5); toTitle(e.id); } }); return b; }));
@@ -716,7 +723,7 @@ function tick(dt) {
 function frameLoop(now) { if (window.__manual) return; const dt = Math.min(.05, (now - last) / 1000); last = now; if (!S.halt) { tick(dt); stage.render(S.show); } requestAnimationFrame(frameLoop); }
 
 /* ---------- старт ---------- */
-setMuted(!!store.get().mute); drawSound(); const got = purse.tick(); purse.save();
+setMuted(!!store.get().mute); drawSound(); setTone(); const got = purse.tick(); purse.save();
 { const ids = CFG.engines.map(e => e.id), pick = store.get().pick; toTitle(purse.ready ? purse.next.id : ids.includes(pick) && !before(CFG.engines[ids.indexOf(pick)]) ? pick : CFG.engines.find(e => !purse.built.has(e.id) && !before(e))?.id || ids[0]); if (got > 0) note(`While you were away: ${plural(got, 'coin', 'coins')}`); }
 host.watch({ pause: on => { S.halt = on; hold(on); }, sound: on => quiet(!on) });
 stage.update(0); document.fonts?.ready.then(layout); requestAnimationFrame(frameLoop);

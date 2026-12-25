@@ -1,7 +1,7 @@
 // Рендер. Двигатель висит в белом пространстве и вращается сам; камера и свет неподвижны.
 // Детали в «руке» у нижнего края — вторая сцена поверх первой, в пикселях экрана.
 import * as T from '../vendor/three.js';
-import { makeMaterials, texture } from './materials.js';
+import { makeMaterials, texture, rim } from './materials.js';
 
 const HALF = Math.PI / 2, RAD = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const near = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));      // кратчайший поворот
@@ -11,6 +11,23 @@ export const lite = matchMedia('(pointer:coarse)').matches || (navigator.hardwar
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 const PAPER = a => `rgba(253,253,254,${a})`;      // --paper из game.css: к нему фон приходит у верхнего и нижнего края
+const CARBON = a => `rgba(27,29,32,${a})`;         // --low-paper тёмного фона: глубокий карбон внизу, кверху он уходит в чёрный
+// зерно в один уровень яркости: без него плавный переход идёт полосами
+const grain = (g, w, h, up) => { const d = g.getImageData(0, 0, w, h); for (let i = 0; i < d.data.length; i += 4) { const n = Math.random() < .5 ? up : 0; d.data[i] += n; d.data[i + 1] += n; d.data[i + 2] += n; } g.putImageData(d, 0, 0); };
+const BACK = {
+  light: (g, w, h) => {
+    const c = g.createRadialGradient(w / 2, h * .42, 10, w / 2, h * .46, h * .62);
+    c.addColorStop(0, '#ffffff'); c.addColorStop(.5, '#fbfbfd'); c.addColorStop(1, '#f4f5f8'); g.fillStyle = c; g.fillRect(0, 0, w, h);
+    const e = g.createLinearGradient(0, 0, 0, h); e.addColorStop(0, PAPER(1)); e.addColorStop(.12, PAPER(0)); e.addColorStop(.8, PAPER(0)); e.addColorStop(.9, PAPER(.5)); e.addColorStop(1, PAPER(1)); g.fillStyle = e; g.fillRect(0, 0, w, h);
+    grain(g, w, h, -1);
+  },
+  dark: (g, w, h) => {
+    const c = g.createLinearGradient(0, 0, 0, h); c.addColorStop(0, '#000'); c.addColorStop(.06, '#000'); c.addColorStop(.3, '#0a0b0c'); c.addColorStop(.62, '#15171a'); c.addColorStop(1, CARBON(1)); g.fillStyle = c; g.fillRect(0, 0, w, h);
+    const e = g.createRadialGradient(w / 2, h * .5, 4, w / 2, h * .5, h * .36); e.addColorStop(0, 'rgba(120,132,152,.13)'); e.addColorStop(.55, 'rgba(120,132,152,.05)'); e.addColorStop(1, 'rgba(120,132,152,0)'); g.fillStyle = e; g.fillRect(0, 0, w, h);
+    grain(g, w, h * .97 | 0, 1);
+  },
+};
+const FADE = paper => g => { const c = g.createLinearGradient(0, 0, 0, 128); c.addColorStop(0, paper(0)); c.addColorStop(.38, paper(.43)); c.addColorStop(.94, paper(.5)); g.fillStyle = c; g.fillRect(0, 0, 4, 128); };
 
 export class Stage {
   constructor(el) {
@@ -27,22 +44,22 @@ export class Stage {
     this.spin = { x: 0, y: 0 }; this.auto = true;                          // auto: плывём к цели; иначе двигатель держит игрок
     this.body = { c: [-.7, 3, 0], w: 9, d: 4.2, low: 5.6 };                  // габариты мотора: по ним ложится тень
     this.zoom = 1; this.shake = 0; this.clock = 0; this.pad = { top: 0, bottom: 0 };
-    this.build(); this.buildHand();
+    this.build(); this.buildHand(); this.tone(false);
+  }
+  // светлый или тёмный фон: картинка позади, растворение под лотком, тень и контровой свет на деталях
+  tone(dark) {
+    const t = this.tones ??= {}, o = t[dark] ??= { back: texture(256, 512, dark ? BACK.dark : BACK.light, { repeat: false }), fade: texture(4, 128, FADE(dark ? CARBON : PAPER), { repeat: false }) };
+    this.scene.background = o.back; this.fade.material.map = o.fade; this.blob.material.color.set(dark ? 0 : 0xffffff); this.deep = dark ? 3 : 1; rim.value = dark ? 1 : 0;
   }
 
   build() {
     const s = this.scene;
-    s.background = texture(256, 512, (g, w, h) => {
-      const c = g.createRadialGradient(w / 2, h * .42, 10, w / 2, h * .46, h * .62);
-      c.addColorStop(0, '#ffffff'); c.addColorStop(.5, '#fbfbfd'); c.addColorStop(1, '#f4f5f8'); g.fillStyle = c; g.fillRect(0, 0, w, h);
-      const e = g.createLinearGradient(0, 0, 0, h); e.addColorStop(0, PAPER(1)); e.addColorStop(.12, PAPER(0)); e.addColorStop(.8, PAPER(0)); e.addColorStop(.9, PAPER(.5)); e.addColorStop(1, PAPER(1)); g.fillStyle = e; g.fillRect(0, 0, w, h);
-      const d = g.getImageData(0, 0, w, h); for (let i = 0; i < d.data.length; i += 4) { const n = Math.random() < .5 ? -1 : 0; d.data[i] += n; d.data[i + 1] += n; d.data[i + 2] += n; } g.putImageData(d, 0, 0);
-    }, { repeat: false });
     this.turn = new T.Group(); s.add(this.turn);
     this.engine = new T.Group(); this.turn.add(this.engine);
     // мягкая тень далеко внизу: двигатель висит, а не стоит
     const soft = texture(128, 128, g => { const c = g.createRadialGradient(64, 64, 2, 64, 64, 63); c.addColorStop(0, 'rgba(30,38,56,1)'); c.addColorStop(.45, 'rgba(30,38,56,.42)'); c.addColorStop(1, 'rgba(30,38,56,0)'); g.fillStyle = c; g.fillRect(0, 0, 128, 128); }, { repeat: false });
-    this.blob = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: soft, transparent: true, depthTest: false, depthWrite: false, opacity: .2, toneMapped: false })); this.blob.renderOrder = -10; s.add(this.blob);
+    this.blob = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: soft, blending: 5, depthTest: false, depthWrite: false, opacity: .2, toneMapped: false })); this.blob.renderOrder = -10;      // 5 — CustomBlending: рисуется в общем проходе раньше деталей, а не поверх них
+    s.add(this.blob);
     const key = new T.DirectionalLight(0xfffaf2, 2.9); key.position.set(-9, 19, 16); key.castShadow = true;
     key.shadow.mapSize.setScalar(lite ? 1536 : 2048); key.shadow.bias = -.0006; key.shadow.normalBias = .03; key.shadow.radius = 5;
     Object.assign(key.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 4, far: 48 }); s.add(key);
@@ -52,9 +69,8 @@ export class Stage {
     const s = this.hand, l = new T.DirectionalLight(0xfffaf2, 2.9); l.position.set(-3, 7, 6); s.add(l);
     const f = new T.DirectionalLight(0xdfeaff, .9); f.position.set(5, 0, 5); s.add(f);
     this.handCam = new T.OrthographicCamera(-1, 1, 1, -1, .1, 60); this.handCam.position.z = 30;
-    // край прокрутки: контент под деталями растворяется в белом
-    const fade = texture(4, 128, g => { const c = g.createLinearGradient(0, 0, 0, 128); c.addColorStop(0, PAPER(0)); c.addColorStop(.38, PAPER(.43)); c.addColorStop(.94, PAPER(.5)); g.fillStyle = c; g.fillRect(0, 0, 4, 128); }, { repeat: false });
-    this.fade = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: fade, transparent: true, depthWrite: false, toneMapped: false })); this.fade.position.z = -20; this.fade.renderOrder = -5; s.add(this.fade);
+    // край прокрутки: контент под деталями растворяется в цвете фона
+    this.fade = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false })); this.fade.position.z = -20; this.fade.renderOrder = -5; s.add(this.fade);
   }
 
   size(w, h) {
@@ -109,7 +125,7 @@ export class Stage {
     const b = this.blob, B = this.body, m = new T.Vector3(...B.c).applyQuaternion(q).add(T0.position), wide = Math.hypot(Math.cos(v.az) * B.w, Math.sin(v.az) * B.d);
     b.position.set(m.x, m.y - B.low - 1.4 * Math.abs(Math.sin(v.el)) - bob * Math.sin(t * 1.25) * .14, -10); b.scale.set(wide * 2.5, 3.1, 1); c.updateMatrixWorld(); this.scene.updateMatrixWorld();
     // под открытой шторкой тень просвечивала бы пятном, а у нижнего края обрывалась бы полосой
-    b.material.opacity += ((this.bare ? 0 : this.pad.bottom > this.h * .3 ? .04 : .2) * clamp((this.h - this.px(b.position).y - 60) / 70, 0, 1) - b.material.opacity) * k;
+    b.material.opacity += ((this.bare ? 0 : this.pad.bottom > this.h * .3 ? .04 : .2) * this.deep * clamp((this.h - this.px(b.position).y - 60) / 70, 0, 1) - b.material.opacity) * k;
   }
 
   render(hand) {

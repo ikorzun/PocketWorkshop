@@ -6,7 +6,7 @@ try { await bridge.initialize(); } catch (e) { console.warn(e); }
 document.documentElement.classList.remove('early'); step(0);
 let n = 0; for (const f of files) { const l = document.createElement('link'); l.rel = f.endsWith('.js') ? 'modulepreload' : 'preload'; if (l.rel === 'preload') { l.as = 'image'; } l.href = f; l.onload = l.onerror = () => step(Math.round(++n / files.length * 90)); document.head.append(l); }
 try {
-  const { restore } = await import('./host.js'); await restore(); await import('./shelf.js'); await import('./game.js'); step(100);
+  const { restore, host } = await import('./host.js'); await restore(); if (host.get('pocket-workshop')?.dark) document.documentElement.dataset.theme = 'dark'; await import('./shelf.js'); await import('./game.js'); step(100);
   await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))); bridge.platform.sendMessage('game_ready');
 } catch (e) {
   const $ = id => document.getElementById(id), b = $('play').cloneNode(); console.error(e);

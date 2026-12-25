@@ -7,7 +7,15 @@
   --blue:#08f;--red:#ff383c;--green:#34c759;--yellow:#fc0;
   --label:#000;--label2:rgba(60,60,67,.72);--fill:rgba(120,120,128,.16);--line:rgba(60,60,67,.2);
   --glass:rgba(255,255,255,.64);--edge:rgba(0,0,0,.11);
+  --low-paper:var(--paper);--veil:253,253,254;--glass-menu:rgba(255,255,255,.78);--glass-sheet:rgba(255,255,255,.74);--glass-ask:rgba(255,255,255,.8);--solid:#f7f7f9;
+  --ink:rgba(40,40,46,.86);--grip:rgba(60,60,67,.3);--dim:rgba(60,60,67,.18);--danger:#e9152d;--link:#0068d6;
   --t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--low:max(var(--b),14px);--spring:cubic-bezier(.3,1.35,.5,1)}
+/* тёмный фон: глубокий карбон, кверху уходит в чёрный. Верхний край страницы чёрный, нижний карбоновый — как у картинки сцены (scene.js, BACK.dark) */
+:root[data-theme=dark]{color-scheme:only dark;--paper:#000;--low-paper:#1b1d20;--veil:0,0,0;
+  --blue:#0091ff;--red:#ff4245;--green:#30d158;--yellow:#ffd600;
+  --label:#fff;--label2:rgba(235,235,245,.64);--fill:rgba(120,120,128,.32);--line:rgba(235,235,245,.17);
+  --glass:rgba(44,46,50,.62);--edge:rgba(255,255,255,.13);--glass-menu:rgba(40,42,46,.8);--glass-sheet:rgba(36,38,42,.76);--glass-ask:rgba(40,42,46,.84);--solid:#26282c;
+  --ink:rgba(235,235,245,.86);--grip:rgba(235,235,245,.32);--dim:rgba(235,235,245,.18);--danger:#ff5257;--link:#5cb8ff}
 html{font-size:17px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @supports(-webkit-touch-callout:none){html{font:-apple-system-body}:root{--low:max(var(--b),2px)}}      /* в Safari на iPhone панель висит ещё на 16 pt ниже края страницы: свой отступ не нужен */
 body{font-family:-apple-system,"SF Pro Text",Inter,sans-serif;font-size:1rem;line-height:1.294}
@@ -23,36 +31,39 @@ svg{width:1.4rem;height:1.4rem;flex:none;display:block}
 
 .glass{background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(1.8);backdrop-filter:blur(20px) saturate(1.8);
   box-shadow:0 0 0 .5px var(--edge),0 10px 34px rgba(0,0,0,.13),0 1px 3px rgba(0,0,0,.05),inset 0 1px .5px #fff,inset 1px 0 .5px rgba(255,255,255,.8),inset 0 -1px .5px rgba(255,255,255,.7),inset 0 -6px 14px -8px rgba(0,0,0,.09)}
+[data-theme=dark] .glass{box-shadow:0 0 0 .5px var(--edge),0 10px 34px rgba(0,0,0,.45),inset 0 1px .5px rgba(255,255,255,.26),inset 1px 0 .5px rgba(255,255,255,.1),inset 0 -1px .5px rgba(255,255,255,.12)}
 
 #ui{position:absolute;inset:0;margin:auto;max-width:480px;pointer-events:none}
 .ui{pointer-events:auto}
 /* край прокрутки под заголовком: двигатель уходит под текст, текст читается */
-#app::before{content:"";position:absolute;inset:0 0 auto;height:calc(var(--t) + 116px);background:linear-gradient(rgba(253,253,254,.5) 30%,rgba(253,253,254,.38) 62%,rgba(253,253,254,0));z-index:0;pointer-events:none;transition:opacity .4s}
+#app::before{content:"";position:absolute;inset:0 0 auto;height:calc(var(--t) + 116px);background:linear-gradient(rgba(var(--veil),.5) 30%,rgba(var(--veil),.38) 62%,rgba(var(--veil),0));z-index:0;pointer-events:none;transition:opacity .4s}
 /* Края для Safari 26+. Он ищет у середины края закреплённый элемент во всю ширину, толще 10 px и с непрозрачным фоном: его цветом заливает место под своей панелью
    и убирает там собственное затемнение (в тёмной теме оно серое). Нижняя заходит за экран, видно 5 px; тень — мягкий край для сцены, деталей и теней кнопок */
 .edge{position:fixed;left:0;right:0;height:16px;background-color:var(--paper);box-shadow:0 0 4px 1px var(--paper);z-index:9;pointer-events:none}
-.edge.top{top:0;height:12px}.edge.low{bottom:-11px}      /* верхняя целиком на экране: выдвинутую за край Safari не учитывал, и сверху оставался серый градиент */
+.edge.top{top:0;height:12px}.edge.low{bottom:-11px;background-color:var(--low-paper);box-shadow:0 0 4px 1px var(--low-paper)}      /* верхняя целиком на экране: выдвинутую за край Safari не учитывал, и сверху оставался серый градиент */
 body[data-screen=run] #app::before{opacity:0}      /* заголовка нет — и растворять двигатель под ним незачем */
 #c{z-index:-1}
 #head{position:absolute;top:calc(var(--t) + 12px);left:20px;right:84px;min-height:44px;display:flex;flex-direction:column;justify-content:center}
 #name{font-size:1.294rem;line-height:1.27;font-weight:700;letter-spacing:-.012em;text-wrap:balance}
 #sub{font-size:.882rem;line-height:1.333;color:var(--label2);font-variant-numeric:tabular-nums}
 #sub.alert{color:var(--label);font-weight:600}
-[data-screen=title] #head{top:calc(var(--t) + 56px);right:20px}
+/* название игры в овальной рамке — в одной строке с кнопкой «Ещё» */
+#logo{position:absolute;left:20px;top:calc(var(--t) + 17px);width:auto;height:34px}body:not([data-screen=title]) #logo{display:none}
+[data-screen=title] #head{top:calc(var(--t) + 68px);right:20px}
 [data-screen=title] #name{font-size:2rem;line-height:1.206;letter-spacing:-.018em}
 [data-screen=title] #sub{font-size:1rem;margin-top:4px}
 [data-screen=run] #head,[data-screen=run] #hint{display:none}
 
 #more{position:absolute;top:calc(var(--t) + 12px);right:16px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;transition:transform .35s var(--spring)}
 #more:active{transform:scale(1.12)}
-[data-screen=title] #more,[data-screen=title] #menu{display:none}
+[data-screen=title] #menu :is(hr,#restart,#hint){display:none}
 @media(max-height:480px) and (orientation:landscape){[data-screen=run] #more,[data-screen=run] #menu{right:408px}}      /* на боку шторка во всю высоту: кнопка встаёт слева от неё */
-#menu{position:absolute;top:calc(var(--t) + 12px);right:16px;width:min(270px,calc(100% - 32px));padding:10px;border-radius:30px;--glass:rgba(255,255,255,.78);transform-origin:calc(100% - 22px) 22px;transition:transform .34s var(--spring),opacity .16s;z-index:3}
+#menu{position:absolute;top:calc(var(--t) + 12px);right:16px;width:min(270px,calc(100% - 32px));padding:10px;border-radius:30px;--glass:var(--glass-menu);transform-origin:calc(100% - 22px) 22px;transition:transform .34s var(--spring),opacity .16s;z-index:3}
 #menu[data-open=false]{transform:scale(.16);opacity:0;pointer-events:none;transition:transform .2s ease-in,opacity .2s}
 #menu button{display:flex;align-items:center;gap:14px;width:100%;min-height:44px;padding:8px 12px;border-radius:20px;text-align:left}
 #menu button:active{background:var(--fill)}
 #menu hr{border:0;height:1px;background:var(--line);margin:8px 12px}
-.danger{color:#e9152d}
+.danger{color:var(--danger)}
 
 /* сами детали рисует WebGL; здесь прозрачные кнопки для VoiceOver и клавиатуры */
 #dock{position:absolute;left:12px;right:12px;bottom:calc(var(--low) + 3px);height:clamp(92px,14.5vh,132px);display:flex}
@@ -72,12 +83,13 @@ body[data-screen=run] #app::before{opacity:0}      /* заголовка нет 
 #bays img{width:100%;height:72px;object-fit:contain;-webkit-user-drag:none;pointer-events:none}
 #bays.strip{display:flex;gap:4px;left:0;right:0;padding:0 20px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x;-webkit-mask:linear-gradient(90deg,#0000,#000 20px,#000 calc(100% - 20px),#0000);mask:linear-gradient(90deg,#0000,#000 20px,#000 calc(100% - 20px),#0000)}#bays.strip::-webkit-scrollbar{display:none}#bays.strip button{flex:0 0 88px;white-space:nowrap}
 #bays .locked img{opacity:.3;filter:grayscale(1)}
-#bays .ripe img{opacity:1;filter:none}
-#bays button{position:relative}#bays .key{display:none;position:absolute;left:50%;top:calc(8px + var(--pic,72px)/2);width:1.5rem;height:1.5rem;transform:translate(-50%,-50%);color:rgba(40,40,46,.86)}#bays .locked .key{display:block}
+[data-theme=dark] #bays .locked img{opacity:.42;filter:grayscale(1) brightness(1.7)}
+#bays .ripe.ripe img{opacity:1;filter:none}
+#bays button{position:relative}#bays .key{display:none;position:absolute;left:50%;top:calc(8px + var(--pic,72px)/2);width:1.5rem;height:1.5rem;transform:translate(-50%,-50%);color:var(--ink)}#bays .locked .key{display:block}
 #bays span{display:flex;align-items:center;gap:4px;font-size:.765rem;line-height:1.3;color:var(--label2);font-variant-numeric:tabular-nums}
 #bays [aria-pressed=true] span{color:var(--label);font-weight:600}
 #bays svg{width:.95rem;height:.95rem}
-#coins{position:absolute;top:calc(var(--t) + 12px);right:16px;height:36px;padding:0 13px 0 9px;border-radius:18px;display:flex;align-items:center;gap:6px;font-size:.882rem;font-weight:600;font-variant-numeric:tabular-nums}
+#coins{position:absolute;top:calc(var(--t) + 16px);right:70px;height:36px;padding:0 13px 0 9px;border-radius:18px;display:flex;align-items:center;gap:6px;font-size:.882rem;font-weight:600;font-variant-numeric:tabular-nums}
 #coins svg{width:1.18rem;height:1.18rem}
 body:not([data-screen=title]) #coins{display:none}
 #coins.hop svg{animation:hop .5s var(--spring)}
@@ -91,12 +103,12 @@ body:not([data-screen=title]) #coins{display:none}
 .prominent:disabled{background:var(--fill);color:var(--label2);box-shadow:none;cursor:default}
 .prominent:disabled:active{transform:none;opacity:1}
 .prominent{display:flex;align-items:center;justify-content:center;gap:7px}.prominent svg{width:1.2rem;height:1.2rem}
-.prominent.shut{background:var(--fill);color:rgba(40,40,46,.86);box-shadow:none;padding:6px 14px;font-size:1rem}
+.prominent.shut{background:var(--fill);color:var(--ink);box-shadow:none;padding:6px 14px;font-size:1rem}
 @media(max-width:390px){.prominent.shut{font-size:.9375rem;padding:6px 10px}}
 @media(max-width:374px),(max-height:480px){.prominent.shut{font-size:.875rem;padding:6px 10px}.prominent.shut svg{display:none}}
 .prominent:active,.plain:active{transform:scale(1.03);opacity:.85}
 
-#sheet{position:absolute;left:8px;right:8px;bottom:max(8px,calc(var(--b) - 14px));border-radius:36px;padding:0 20px 4px;--glass:rgba(255,255,255,.74)}
+#sheet{position:absolute;left:8px;right:8px;bottom:max(8px,calc(var(--b) - 14px));border-radius:36px;padding:0 20px 4px;--glass:var(--glass-sheet)}
 /* кнопка внизу закреплена, прокручивается только середина */
 #sheet .wrap{overflow:hidden;margin:0 -20px;display:flex;flex-direction:column;transition:height .42s cubic-bezier(.3,1.12,.4,1),opacity .25s}
 #sheet.drag .wrap{transition:none}
@@ -104,10 +116,10 @@ body:not([data-screen=title]) #coins{display:none}
 #sheet.long .scroll{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;-webkit-mask:linear-gradient(#000 calc(100% - 28px),#0000);mask:linear-gradient(#000 calc(100% - 28px),#0000)}#sheet.long .scroll::-webkit-scrollbar{display:none}#sheet.long input[type=range]{touch-action:pan-y}#sheet.long .scroll{padding-bottom:26px}
 #sheet .head{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0 8px;touch-action:none;cursor:grab}
 .grabber{position:absolute;top:0;left:50%;width:80px;height:22px;margin-left:-40px;border-radius:12px}
-.grabber::after{content:"";position:absolute;top:6px;left:22px;width:36px;height:5px;border-radius:3px;background:rgba(60,60,67,.3)}
+.grabber::after{content:"";position:absolute;top:6px;left:22px;width:36px;height:5px;border-radius:3px;background:var(--grip)}
 #sheet h2{font-size:1.294rem;line-height:1.27;font-weight:700;letter-spacing:-.012em}
 #score{font-size:.882rem;color:var(--label2);font-variant-numeric:tabular-nums}
-#stars{display:flex;gap:2px;color:rgba(60,60,67,.18)}#stars svg{width:1.55rem;height:1.55rem}#stars .on{color:var(--yellow);filter:drop-shadow(0 0 .6px rgba(120,80,0,.7))}
+#stars{display:flex;gap:2px;color:var(--dim)}#stars svg{width:1.55rem;height:1.55rem}#stars .on{color:var(--yellow);filter:drop-shadow(0 0 .6px rgba(120,80,0,.7))}
 #sheet .body{display:grid;gap:6px}
 #sheet .foot{flex:none;padding:10px 20px 12px}#sheet .foot:has([hidden]){padding-top:0}#home{width:100%}
 #controls{display:grid;grid-template-columns:auto 1fr;gap:0 16px;align-items:center}
@@ -122,8 +134,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:38px;heigh
 input[type=range]::-moz-range-thumb{width:38px;height:24px;border:0;border-radius:12px;background:#fff;box-shadow:0 0 0 .5px var(--edge),0 3px 10px rgba(0,0,0,.2)}
 input[type=range]:active::-webkit-slider-thumb{transform:scale(1.25);background:rgba(255,255,255,.6)}
 
-#ask{position:fixed;inset:auto 8px max(8px,var(--b));width:auto;max-width:464px;margin:0 auto;padding:22px 16px 16px;border:0;border-radius:36px;color:inherit;--glass:rgba(255,255,255,.8);text-align:center;touch-action:manipulation}
-#ask::backdrop{background:rgba(0,0,0,.2)}
+#ask{position:fixed;inset:auto 8px max(8px,var(--b));width:auto;max-width:464px;margin:0 auto;padding:22px 16px 16px;border:0;border-radius:36px;color:inherit;--glass:var(--glass-ask);text-align:center;touch-action:manipulation}
+#ask::backdrop{background:rgba(0,0,0,.2)}[data-theme=dark] #ask::backdrop{background:rgba(0,0,0,.5)}
 #ask[open]{animation:rise .38s cubic-bezier(.3,1.15,.4,1)}
 @keyframes rise{from{transform:translateY(60px);opacity:0}}
 #ask h2{font-size:1rem;font-weight:600}#ask p{font-size:.882rem;color:var(--label2);margin:2px 0 18px}
@@ -145,10 +157,11 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.25);background:
 @media(min-width:900px) and (min-height:480px) and (orientation:landscape){[data-screen=run] #ui{max-width:none}#sheet{left:auto;right:16px;bottom:16px;width:400px}}
 /* большое окно: лоток крупнее, полка показывает все модели сразу */
 @media(min-width:700px) and (min-height:560px){#dock{left:50%;right:auto;width:min(680px,100vw - 48px);transform:translateX(-50%);height:clamp(116px,17vh,190px)}#help[data-at=tray]{bottom:calc(var(--low) + clamp(116px,17vh,190px) + 11px)}#bays.strip{left:50%;right:auto;width:min(1052px,100vw);transform:translateX(-50%)}}
-@media(max-height:700px){#bays{--pic:52px}#bays img{height:52px}[data-screen=title] #head{top:calc(var(--t) + 44px)}}
-@media(max-height:480px){[data-screen=title] #head{top:16px}#bays{max-width:280px;margin-left:auto;gap:4px}#bays{--pic:44px}#bays img{height:44px}[data-screen=title] #ui{max-width:none}#coins{right:auto;left:20px;top:auto;bottom:16px}#dock{height:84px}#help[data-at=tray]{bottom:calc(var(--low) + 95px)}#begin{max-width:280px;margin-left:auto}#sheet{max-width:384px;margin-left:auto}[data-screen=run] #ui{max-width:none}}
-@media(prefers-reduced-transparency:reduce){.glass{--glass:#f7f7f9!important;-webkit-backdrop-filter:none;backdrop-filter:none}}
-@media(prefers-contrast:more){:root{--blue:#1e6ef4;--red:#e9152d;--green:#008932;--label2:rgba(40,40,46,.9);--edge:rgba(0,0,0,.5)}}
+@media(max-height:700px){#bays{--pic:52px}#bays img{height:52px}[data-screen=title] #head{top:calc(var(--t) + 58px)}#logo{height:30px;top:calc(var(--t) + 19px)}}
+@media(max-height:480px){[data-screen=title] #head{top:54px}#bays{max-width:280px;margin-left:auto;gap:4px}#bays{--pic:44px}#bays img{height:44px}[data-screen=title] #ui{max-width:none}#coins{right:auto;left:20px;top:auto;bottom:16px}#dock{height:84px}#help[data-at=tray]{bottom:calc(var(--low) + 95px)}#begin{max-width:280px;margin-left:auto}#sheet{max-width:384px;margin-left:auto}[data-screen=run] #ui{max-width:none}}
+@media(max-height:480px) and (orientation:landscape){[data-screen=title] #head{top:12px;left:168px;right:84px}}      /* на боку высоты мало: имя вещи встаёт справа от названия игры */
+@media(prefers-reduced-transparency:reduce){.glass{--glass:var(--solid)!important;-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(prefers-contrast:more){:root{--blue:#1e6ef4;--red:#e9152d;--green:#008932;--label2:rgba(40,40,46,.9);--edge:rgba(0,0,0,.5)}:root[data-theme=dark]{--label2:rgba(235,235,245,.86);--edge:rgba(255,255,255,.5)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,*::backdrop{animation:none!important;transition-duration:.01s!important}}
 /* показания готовой вещи: три числа в ряд, крупно и моноширинными цифрами */
 #read{margin:0;display:grid;grid-template-columns:auto auto 1fr;gap:0 18px;align-items:end}#read[hidden]{display:none}#read div:nth-child(3){text-align:right}#read dt{font-size:.765rem;color:var(--label2)}#read dd{margin:0;font-size:1.294rem;line-height:1.3;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em;white-space:nowrap}
@@ -157,5 +170,5 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.25);background:
 .acts{display:flex;flex-wrap:wrap;gap:6px;padding-top:4px}
 .act{position:relative;flex:1 1 auto;min-height:44px;padding:0 8px;border-radius:22px;background:var(--fill);font-size:.9375rem;font-weight:600;white-space:nowrap}.act:active{opacity:.6}
 #controls .act{display:flex;align-items:center;justify-content:center;transition:background .2s,color .2s}.act input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.act:has(input:checked){background:rgba(0,136,255,.16);color:#0068d6}.act:has(input:focus-visible){outline:3px solid var(--blue);outline-offset:2px}
+.act:has(input:checked){background:rgba(0,136,255,.16);color:var(--link)}[data-theme=dark] .act:has(input:checked){background:rgba(0,145,255,.26)}.act:has(input:focus-visible){outline:3px solid var(--blue);outline-offset:2px}
 @media(max-width:350px){#read{gap:0 12px}#read dd{font-size:1.06rem}}

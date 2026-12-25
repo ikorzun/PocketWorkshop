@@ -6,7 +6,7 @@ const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftsha
 const cx = await b.newContext({ viewport: { width: +w, height: +h }, deviceScaleFactor: +dpr, hasTouch: true, isMobile: !process.env.MOUSE, locale: 'ru-RU' }), p = await cx.newPage(), cdp = await cx.newCDPSession(p); let bad = 0;
 const fail = (...a) => { bad++; console.log('FAIL', ...a); };
 p.on('console', m => m.type() === 'error' && fail('console', m.text().slice(0, 300))); p.on('pageerror', e => fail('page', e.message, e.stack?.split('\n').slice(1, 4).join('|')));
-await p.addInitScript(() => { window.__manual = 1; }); await p.goto(`http://localhost:${process.env.PORT || 8123}/` + page); await p.waitForFunction('window.game', { timeout: 40000 });
+await p.addInitScript(dark => { window.__manual = 1; if (dark) try { localStorage.setItem('pocket-workshop', JSON.stringify({ ...JSON.parse(localStorage.getItem('pocket-workshop') || '{}'), dark: true })); } catch {} }, !!process.env.DARK); await p.goto(`http://localhost:${process.env.PORT || 8123}/` + page); await p.waitForFunction('window.game', { timeout: 40000 });
 const ev = f => p.evaluate(f), tick = async s => { await p.evaluate(async n => { for (let i = 0; i < n; i++) { game.tick(.033); await null; await null; await null; } }, Math.ceil(s / .033)); };
 let n = 0; const shot = async name => { if (shots === 'none' || (shots !== 'all' && !shots.split(',').some(s => name.startsWith(s)))) return; await ev('game.render()'); await p.screenshot({ path: `${dir}/${String(n++).padStart(2, '0')}-${name}.png` }); };
 const send = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((q, i) => ({ x: q.x, y: q.y, id: q.id ?? i })) });

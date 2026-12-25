@@ -71,7 +71,7 @@ export async function loadCaps(url, names, cols) {      // лист шаров �
 await loadCaps(new URL('../img/matcaps.webp', import.meta.url).href, CAPS, 4);
 
 const PARS = `
-uniform sampler2D cap; uniform vec3 capTint, capShade; varying vec4 vGrain;
+uniform sampler2D cap;uniform float rimK; uniform vec3 capTint, capShade; varying vec4 vGrain;
 #ifdef GRAIN
 uniform vec3 grainK;    // разброс вдоль блика, глубина рисок, их частота
 float h1(float x){return fract(sin(x*127.1)*43758.5453);}
@@ -91,6 +91,8 @@ vec4 fieldAt(){
 #endif
 vec3 capAt(vec3 n,vec3 V,float b){vec3 x=normalize(vec3(V.z,0.,-V.x)),y=cross(V,x);n=normalize(n);return texture2D(cap,vec2(dot(x,n),dot(y,n))*.485+.5,b).rgb;}
 `;
+// Контровой свет для тёмного фона: чёрные детали отделяются от него краем. Одна ручка на все материалы, на светлом фоне ноль
+export const rim = { value: 0 };
 const MAIN = `
 vec3 V=normalize(vViewPosition),mc=vec3(0.);bool plain=true;
 #ifdef GRAIN
@@ -119,13 +121,17 @@ mc=diffuseColor.rgb*(mc.r-mc.b)*capTint.x*.95+mc.b*.9;     // лак: тело �
 mc*=diffuseColor.rgb*capTint;
 #endif
 vec3 outgoingLight=mc*mix(capShade,vec3(1.),sh)+totalEmissiveRadiance;
+if(rimK>0.){ // только тёмным местам, светлое видно и так; у цветного блик своего цвета, у чёрного холодный белый
+  float e=1.-abs(dot(normal,V)),hi=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b)),lo=min(outgoingLight.r,min(outgoingLight.g,outgoingLight.b)),l=dot(outgoingLight,vec3(.3,.6,.1));
+  outgoingLight+=mix(vec3(.62,.7,.84),outgoingLight/max(hi,.01)*.62,smoothstep(.15,.6,(hi-lo)/max(hi,.01)))*(rimK*(.014+e*e*e*.42)*(1.-smoothstep(.02,.3,l)));
+}
 #ifdef GLASS
 { float f=pow(1.-abs(dot(normal,V)),2.),hi=smoothstep(.55,.95,min(mc.r,min(mc.g,mc.b)));outgoingLight=mix(diffuseColor.rgb,vec3(1.),hi*.9);diffuseColor.a=min(1.,diffuseColor.a*(.35+f*1.6)+hi*.5); }
 #endif
 `;
 export function matcap(name, { tint = [1, 1, 1], shade = [.5, .5, .5], grain, glass, own, lacquer, enamel, field, ...o } = {}) {
   const c = caps[name], m = new T.MeshLambertMaterial(o), t = lacquer ? [1 / (c.mean[0] - c.mean[2]), 1, 1] : own ? tint.map((v, i) => v * own / c.mean[i]) : tint;
-  const u = { cap: { value: c.t }, capTint: { value: new T.Vector3(...t) }, capShade: { value: new T.Vector3(...shade) }, grainK: { value: new T.Vector3(...(grain || [0, 0, 1])) }, fieldK: { value: new T.Vector4(...(field?.slice(1) || [1, 1]), 0, 0) } };
+  const u = { rimK: rim, cap: { value: c.t }, capTint: { value: new T.Vector3(...t) }, capShade: { value: new T.Vector3(...shade) }, grainK: { value: new T.Vector3(...(grain || [0, 0, 1])) }, fieldK: { value: new T.Vector4(...(field?.slice(1) || [1, 1]), 0, 0) } };
   m.defines = { ...(grain && { GRAIN: 1 }), ...(glass && { GLASS: 1 }), ...(lacquer && { LACQUER: 1 }), ...(enamel && { ENAMEL: 1 }), ...(field && { FIELD: field[0] === 'perl' ? 1 : 2 }) };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
@@ -194,9 +200,9 @@ export const plateMaterial = map => matcap('brassSatin', { map, own: 1, transpar
 export function ghostMaterial() {
   return new T.ShaderMaterial({
     transparent: true, depthTest: false, depthWrite: false,
-    uniforms: { k: { value: 1 } },
+    uniforms: { k: { value: 1 }, d: rim },      // на тёмном фоне контур светлее и плотнее
     vertexShader: `varying vec3 n,v;void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}`,
-    fragmentShader: `varying vec3 n,v;uniform float k;void main(){float f=pow(1.-abs(dot(normalize(n),normalize(v))),1.5);gl_FragColor=vec4(0.,.533,1.,min(.9,(.13+f*.6)*k));}`,
+    fragmentShader: `varying vec3 n,v;uniform float k,d;void main(){float f=pow(1.-abs(dot(normalize(n),normalize(v))),1.5);gl_FragColor=vec4(d*.12,.533+d*.12,1.,min(.9,(.13+f*.6)*k*(1.+d*.45)));}`,
   });
 }
 
