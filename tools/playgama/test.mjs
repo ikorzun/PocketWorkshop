@@ -29,7 +29,8 @@ const seed = () => p.evaluate(() => { const o = JSON.parse(sessionStorage.getIte
 const build = async id => { await p.evaluate(id => { CFG.engines.find(e => e.id === id).level.service = []; game.toTitle(id); }, id); await p.click('#play'); await p.waitForFunction(() => game.S.mode === 'start', null, { timeout: 60000 }); await p.evaluate(() => game.win()); };
 const has = await p.evaluate(() => typeof game.win === 'function');
 if (has && !real) {
-  await seed(); await p.reload(); await ready(p);
+  await p.waitForTimeout(3300); await seed(); await p.reload(); await ready(p);      // игра пишет раз в 3 секунды: дать ей дописать своё, иначе затрёт подложенное
+  ok('подложенная сборка на месте', await p.evaluate(() => (JSON.parse(JSON.parse(sessionStorage.getItem('fake'))['pocket-workshop']).cur || {})[CFG.engines[0].id]?.done.length > 0));
   const n0 = (await log()).filter(x => x.startsWith('ad:')).length; ok('до сборки рекламы нет', n0 === 0);
   await build(pick); let l = await log(); ok('сборка засчитана', l.includes('level_completed:' + pick)); ok('пока игрок у вещи, рекламы нет', !l.some(x => x.startsWith('ad:')));
   await p.waitForFunction(() => game.S.mode === 'run', null, { timeout: 60000 }); await p.click('#home'); l = await log(); ok('ушёл на полку — одна реклама', l.filter(x => x.startsWith('ad:')).length === 1);
