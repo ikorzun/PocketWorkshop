@@ -5,7 +5,7 @@ import { bolt, TOOLS } from '/js/kit.js';
 const g = window.game, E = g.E, P = g.P, L = E.level, eng = g.stage.engine, V = (x, y, z) => new T.Vector3(x, y, z), UP = V(0, 1, 0);
 const fake = new Proxy({}, { get: (t, k) => t[k] ||= new T.MeshBasicMaterial() }), D1 = V(.31, .9, .3).normalize(), D2 = V(-.72, -.2, .66).normalize(), D3 = V(.13, -.83, -.54).normalize(), D4 = V(.88, .11, -.45).normalize();
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-function solid(obj, frame, skip = []) {      // вся деталь одной сеткой в координатах двигателя
+export function solid(obj, frame, skip = []) {      // вся деталь одной сеткой в координатах двигателя
   obj.updateMatrixWorld(true); const inv = frame.matrixWorld.clone().invert(), pos = [];
   obj.traverse(m => { if (!m.isMesh || m.userData.noBox || m.userData.wire || skip.includes(m) || m.material?.transparent && m.material.opacity === 0) return; for (let q = m; q && q !== obj; q = q.parent) if (q.userData.noBox) return;
     const a = m.geometry.attributes.position; if (!a) return; const ix = m.geometry.index, mx = inv.clone().multiply(m.matrixWorld), flip = mx.determinant() < 0, v = V(); const n = ix ? ix.count : a.count;

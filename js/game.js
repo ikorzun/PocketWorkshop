@@ -8,6 +8,7 @@ import { initAudio, play, loop, hush, wanted, heard, setMuted, isMuted, hold, qu
 import { menu, confirm, sheet, aside } from './ui.js';
 import { Purse } from './coins.js';
 import { host } from './host.js';
+import pits from './pits.js';
 
 const $ = id => document.getElementById(id), V = (x, y, z) => new T.Vector3(x, y, z), UP = V(0, 1, 0), ZZ = V(0, 0, 1), TAU = Math.PI * 2;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, k) => a + (b - a) * k, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
@@ -51,8 +52,21 @@ function build(e) {      // у каждой вещи свои материалы
     parts[id] = { id, obj, def, home, q, ins, c, box: b, m: c.clone().applyQuaternion(q), ghost: g, gm, wires, placed: false, bolts: [] };
     const out = def.twist?.each ? null : t || def.tap || def.rock; parts[id].stop = out ? home.clone().addScaledVector(V(...out.d), out.travel) : home.clone(); route(parts[id]);
   }
+  for (const id of new Set((pits[e.id] || []).map(q => q[0]))) bore(parts[id], pits[e.id].filter(q => q[0] === id));
   return { root, parts, sim: new e.Sim(parts, bus), M };
 }
+// Отверстие под винт или ось: тёмное устье с бликом по нижней кромке. Видно, пока вещь собирают, потом его закрывает головка
+function bore(p, list) {
+  const g = new T.BufferGeometry(), P = [], uv = [], ix = [], back = p.q.clone().invert(); list.forEach(([, x, y, z, a, b, c, r], i) => {
+    const n = V(a, b, c).applyQuaternion(back), at = V(x, y, z).sub(p.home).applyQuaternion(back).addScaledVector(n, .006), up = Math.abs(b) > .9 ? ZZ : UP, v = up.clone().applyQuaternion(back).addScaledVector(n, -up.clone().applyQuaternion(back).dot(n)).normalize().multiplyScalar(r * 1.32), u = v.clone().cross(n);
+    for (const [s, t] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { P.push(...at.clone().addScaledVector(u, s).addScaledVector(v, t).toArray()); uv.push((s + 1) / 2, (t + 1) / 2); } ix.push(...[0, 1, 2, 0, 2, 3].map(k => k + i * 4));
+  });
+  g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(ix);
+  p.pits = new T.Mesh(g, M.pit ||= new T.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, toneMapped: false, map: texture(96, 96, q => {
+    const dot = (y, r, c) => { q.fillStyle = c; q.beginPath(); q.arc(48, y, r, 0, TAU); q.fill(); }; dot(48.8, 41, 'rgba(255,255,255,.42)'); dot(47, 40, 'rgba(0,0,0,.3)'); dot(48, 37, '#0b0b0c'); const w = q.createLinearGradient(0, 48, 0, 85); w.addColorStop(0, 'rgba(120,122,128,0)'); w.addColorStop(1, 'rgba(120,122,128,.5)'); q.fillStyle = w; q.beginPath(); q.arc(48, 48, 36, 0, TAU); q.arc(48, 41, 36, 0, TAU, true); q.fill();
+  }, { repeat: false }) })); Object.assign(p.pits.userData, { noBox: true, noGhost: true }); p.obj.add(p.pits);
+}
+const pit = on => { for (const p of Object.values(P)) if (p.pits) p.pits.visible = on; };
 function use(id) {
   const e = CFG.engines.find(x => x.id === id) || CFG.engines[0]; if (e === E) return; if (E) clearXray(); let w = worlds.get(e.id); if (w) worlds.delete(e.id); else w = build(e); worlds.set(e.id, w); wanted(e.sounds); W = { ...WORDS, ...e.words }; EM = w.M;
   engine?.removeFromParent(); E = e; L = e.level; P = w.parts; sim = w.sim; engine = w.root; COUNT = L.order.length; stage.engine.add(engine); stage.body = e.body; glow.position.set(...(e.glow || [0, 0, 0])); Object.assign(window.game || {}, { E, P, sim, LEVEL: L, engine });
@@ -186,7 +200,7 @@ const ready = id => P[id].def.needs.every(n => P[n].placed), mates = p => p.def.
 const next = () => L.order.find(id => !P[id].placed && ready(id) && L.trays[S.tray]?.includes(id));
 function advance() {
   S.work = null; S.helped = false; const i = L.trays.findIndex(t => t.some(id => !P[id].placed)); save();
-  if (i < 0) { clearHand(); S.showGoal = 0; S.tray = 99; return serve(); }
+  if (i < 0) { clearHand(); pit(false); S.showGoal = 0; S.tray = 99; return serve(); }
   S.mode = 'build'; S.showGoal = 1; if (i !== S.tray) { clearHand(); deal(i); if (i) play(L.flips?.includes(i) ? 'flip' : 'bell', L.flips?.includes(i) ? .5 : .14, L.flips?.includes(i) ? 1 : 1.3); }
   prompt();
 }
@@ -573,9 +587,9 @@ function guideUpdate() {
 
 /* ---------- запуск, разборка, сохранение ---------- */
 function save() { if (['title', 'intro', 'won', 'run'].includes(S.mode)) return; shelf.set('cur', { done: L.order.filter(i => P[i].placed && S.work !== P[i]), time: S.time, err: S.err, hint: S.hint }); }
-function complete() { for (const p of Object.values(P)) { seat(p); p.wires.forEach(w => { w.visible = true; w.geometry.setDrawRange(0, Infinity); }); (p.def.bolts || []).forEach(b => addBolt(p, b, true)); } }
+function complete() { pit(false); for (const p of Object.values(P)) { seat(p); p.wires.forEach(w => { w.visible = true; w.geometry.setDrawRange(0, Infinity); }); (p.def.bolts || []).forEach(b => addBolt(p, b, true)); } }
 const unbolt = p => { p.bolts.forEach(b => b.removeFromParent()); p.bolts = []; };
-function strip(p) { p.placed = false; unbolt(p); p.obj.removeFromParent(); p.obj.quaternion.identity(); p.ghost.visible = false; }
+function strip(p) { p.placed = false; unbolt(p); p.obj.removeFromParent(); p.obj.quaternion.identity(); p.ghost.visible = false; if (p.pits) p.pits.visible = true; }
 function whole(on) {       // собранный мотор: работает или стоит
   S.run++; tweens.clear(); clearHand();      // всё, что начато до выхода, дальше не идёт
   holdStop(); hush(); S.showGoal = 0; S.tray = -1; S.busy = 0; S.holds = S.align = S.turn = S.rock = S.guide = S.drag = S.work = null; $('marks').replaceChildren(); dial.visible = way.visible = false; S.xrayGoal = 0; S.key = false;

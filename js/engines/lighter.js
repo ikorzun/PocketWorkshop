@@ -40,7 +40,7 @@ const tin = () => texture(512, 640, (g, w, h) => {
 function looks(M) {
   if (M.chromeL) return; const met = (n, grain, o) => warm(matcap(n, { grain, shade: [.56, .57, .6], ...o })), ply = { transparent: true, polygonOffset: true, polygonOffsetFactor: -2 }, cut = (y, h) => warm(matcap('porcelain', { map: engraving(y, h), shade: [.75, .75, .78], ...ply }));
   Object.assign(M, {
-    chromeL: met('steel', [.3, .15, 22], { tint: [1.9, 1.92, 1.97] }), insertL: met('satin', [.16, .08, 30], { tint: [1.24, 1.24, 1.27] }), stripL: met('ground', [.06, .03, 34]), camL: met('steel', [.12, .06, 30], { tint: [1.3, 1.3, 1.34] }), fileL: met('steel', 0, { tint: [.62, .62, .66] }), rivetL: met('polish', 0), brassL: met('gilt', [.05, .03, 30], { tint: [1.22, 1.08, .82] }), tubeL: met('gilt', [.05, .03, 30], { tint: [1.22, 1.08, .82] }), hingeL: met('polish', [.05, .02, 30]),
+    chromeL: met('steel', [.3, .15, 22], { tint: [1.9, 1.92, 1.97] }), insertL: met('satin', [.16, .08, 30], { tint: [1.24, 1.24, 1.27] }), innerL: met('satin', [.16, .08, 30], { tint: [.6, .6, .63] }), stripL: met('ground', [.06, .03, 34]), camL: met('steel', [.12, .06, 30], { tint: [1.3, 1.3, 1.34] }), fileL: met('steel', 0, { tint: [.62, .62, .66] }), rivetL: met('polish', 0), brassL: met('gilt', [.05, .03, 30], { tint: [1.22, 1.08, .82] }), tubeL: met('gilt', [.05, .03, 30], { tint: [1.22, 1.08, .82] }), hingeL: met('polish', [.05, .02, 30]),
     cutBody: cut(1.5, 34), cutLid: cut(RIM + .6, 18.4), cottonL: matcap('porcelain', { map: noise(256, 256, '#fbfaf6', 1100, 13, .016), tint: [1.12, 1.11, 1.08], shade: [.72, .74, .8] }), feltL: matcap('porcelain', { map: noise(256, 256, '#e4dcc6', 2600, 9), shade: [.68, .67, .68] }), wickL: warm(matcap('porcelain', { map: braid(), shade: [.62, .6, .58] })), charL: warm(matcap('rubber', { tint: [.7, .66, .62] })), flintL: matcap('oxide', { tint: [1.5, 1.32, 1.3] }),
     feltInk: inked(660, 200, (g, w, h) => { g.font = `700 62px ${FACE}`; g.fillText('LIFT TO FILL', w * .47, h / 2, w * .72); g.lineWidth = 9; g.beginPath(); g.moveTo(w - 92, h / 2 + 34); g.lineTo(w - 40, h / 2); g.lineTo(w - 92, h / 2 - 34); g.stroke(); }, [.3, .28, .3]), baseInk: inked(1200, 360, (g, w, h) => { g.font = `700 104px ${FACE}`; g.fillText('WINDPROOF', w / 2, 112, w - 120); g.font = `600 62px ${FACE}`; g.fillText('PETROL ONLY  ·  ASSEMBLED BY YOU', w / 2, 262, w - 60); }, [.13, .14, .16]),
     tinL: matcap('porcelain', { map: tin(), tint: [1.08, 1.06, 1.04], shade: [.66, .64, .64] }), tinTop: matcap('alu', { tint: [1.1, 1.1, 1.12] }), spoutL: paint(0xc22a20), dropL: matcap('ground', { glass: true, color: 0xe9d9a0, transparent: true, opacity: .8, depthWrite: false }),
@@ -77,7 +77,7 @@ const squash = (o, k) => { const u = o.userData; u.k = k; u.body.scale.set(mix(.
 /* ---------- детали ---------- */
 const chimney = () => {      // боковина трубы с ушами: слева под кулачок, справа под колесо
   const s = new T.Shape(), y = TT; s.moveTo(-14, y); s.lineTo(-14, y + 3.1); s.absarc(CX, CAMY, 2.6, PI, PI / 2, true); s.lineTo(-8.3, y + 5.7); s.quadraticCurveTo(-6.1, y + 5.8, -6.1, y + 8); s.lineTo(-6.1, CH); s.lineTo(5.5, CH); s.lineTo(5.5, y + 10.7); s.quadraticCurveTo(5.6, y + 8.3, 8.8, y + 7.3); s.absarc(WX, WY, 2.9, PI * .66, -PI * .1, true); s.lineTo(13.6, y); s.closePath();
-  for (const [x, h] of [[-4.2, 11.7], [-.3, 11.7], [3.6, 11.7], [-2.25, 8.1], [1.65, 8.1], [-4.2, 4.5], [-.3, 4.5], [3.6, 4.5]]) s.holes.push(hole(x, y + h, 1.42)); return s;
+  for (const [x, h] of [[-4.2, 11.7], [-.3, 11.7], [3.6, 11.7], [-2.25, 8.1], [1.65, 8.1], [-4.2, 4.5], [-.3, 4.5], [3.6, 4.5]]) s.holes.push(hole(x, y + h, 1.42)); s.holes.push(hole(WX, WY, 1.12), hole(CX, CAMY, .97)); return s;
 };
 const TAIL = [      // хвост фитиля: свисает из бачка, потом складывается между клочьями ваты
   [[0, 36], [0, 30], [.3, 22], [-.4, 14], [.5, 6], [0, 0], [-1.4, -5], [-1, -10]], [[0, 36], [0, 30], [-1, 25.4], [-9, 24.4], [-12.4, 19], [-7, 10], [-4, 2], [-3.4, -4]],
@@ -89,7 +89,7 @@ const MAKE = {
   tank: M => {
     const o = new T.Group(), top = rounded(-IW / 2 + 1.1, -ID / 2 + 1.1, IW / 2 - 1.1, ID / 2 - 1.1, 2.7); top.holes.push(hole(WICK, 0, 1.75), hole(WX, 0, 1.62)); const q = B();
     q.add(loft(IW, ID, 3.8, [[.45, 1.5], [.35, 1.4], [.1, 1.4], [0, 1.5], [0, TT - 1.2], ...arc(1.2, TT - 1.2, 1.2, 172, 90), [1.6, TT], [1.6, TT - .45], [.9, TT - .7], [.45, TT - 1.3], [.45, 1.5]]), 'insertL').add(ext(top, .45, .02, 12), 'insertL', [0, TT - .24, 0], [-PI / 2, 0, 0]);
-    for (const s of [1, -1]) q.add(ext(chimney(), .5, .06, 18), 'insertL', [0, 0, s * 4.95]);
+    for (const s of [1, -1]) q.add(ext(chimney(), .5, .06, 18), 'insertL', [0, 0, s * 4.95]).add(ext(chimney(), .03, 0, 18), 'innerL', [0, 0, s * 4.68]);      // изнутри труба темнее: сквозь отверстия видно, что они сквозные
     q.add(ext(ribbon([[-5.6, 4.95], ...arc(-6.1, 2.55, 2.4, 90, 180), ...arc(-6.1, -2.55, 2.4, 180, 270), [-5.6, -4.95]], .34), CH - TT - .04, .04, 4), 'insertL', [0, (CH + TT) / 2, 0], [PI / 2, 0, 0]); for (const s of [1, -1]) q.add(ext(ribbon(arc(5.5, 2.55, 2.4, 90, -20).map(([x, z]) => [x, z * s]), .5), CH - TT - 9.9, .04, 4), 'insertL', [0, (CH + TT + 9.9) / 2, 0], [PI / 2, 0, 0]);      // торцы трубы: слева глухой, справа щель под искру
     q.add(tube(1.5, 2.3, MOUTH, TT - .4, 'y', 32, .1), 'tubeL', [WX, 0, 0]).add(tube(1.75, 2.35, TT - .1, TT + .5, 'y', 28, .15), 'insertL', [WICK, 0, 0]); o.add(q.done(M));
     o.add(o.userData.sparks = sparks(), o.userData.halo = halo()); o.children[0].traverse(m => { if (m.isMesh) m.onBeforeRender = (r, s, c) => { fire.p.value.set(WICK * K, (TIP + 9) * K, 0).applyMatrix4(o.matrixWorld).applyMatrix4(c.matrixWorldInverse); }; }); return o;
@@ -247,7 +247,7 @@ class Sim {
 }
 
 export const lighter = {
-  id: 'lighter', short: 'Lighter', still: true, words: { apart: 'The lighter will come apart into pieces.', go: 'Light it', take: 'steel', heavy: 'thin' }, name: 'Petrol Lighter', about: 'Click, spark, flame', price: 0, rate: 0, looks, level: LEVEL, make: (id, M) => MAKE[id](M), home: HOME, Sim, xray: ['chromeL', 'insertL', 'tubeL'], body: { c: at(0, 28, 0), w: 5.2, d: 2, low: 4.4 },
+  id: 'lighter', short: 'Lighter', still: true, words: { apart: 'The lighter will come apart into pieces.', go: 'Light it', take: 'steel', heavy: 'thin' }, name: 'Petrol Lighter', about: 'Click, spark, flame', price: 0, rate: 0, looks, level: LEVEL, make: (id, M) => MAKE[id](M), home: HOME, Sim, xray: ['chromeL', 'insertL', 'innerL', 'tubeL'], body: { c: at(0, 28, 0), w: 5.2, d: 2, low: 4.4 },
   sounds: 'thin wbezel lpick mesh steel tap wtick zcotton petrol glasstick screw tight case rail zopen zclose zstrike zlight zburn zpuff wrong bell'.split(' '), note: 'Shut the lid and the flame has no air left',
   controls: [{ label: 'Flame', min: .3, max: 1, step: .01, value: .7, set: (s, x) => { s.size = x; } }, { label: 'Blow', act: s => s.blow() }, { label: 'See inside' }],
 };
