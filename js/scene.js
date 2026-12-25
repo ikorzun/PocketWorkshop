@@ -86,14 +86,30 @@ export class Stage {
   }
 
   // Плавно повернуть к ракурсу. Углы в градусах, t — точка двигателя, r — сколько вокруг неё показать, h — доля r, которая должна влезть по высоте
-  look(v, now) {
+  look(v, now, keep) {
     const g = this.goal, c = this.view;
-    if (v.az != null) { g.az = v.az * RAD; g.el = v.el * RAD; this.auto = true; this.spin.x = this.spin.y = 0; } else if (!this.auto) { g.az = c.az; g.el = c.el; }
-    if (v.r) { g.r = v.r; g.h = v.h || .78; } if (v.t) g.t.set(...v.t); this.zoom = 1;
+    if (v.az != null) { this.base = v; g.az = v.az * RAD; g.el = v.el * RAD; this.auto = true; this.spin.x = this.spin.y = 0; } else if (!this.auto) { g.az = c.az; g.el = c.el; }
+    if (v.r) { g.r = v.r; g.h = v.h || .78; } if (v.t) g.t.set(...v.t); if (!keep) this.zoom = 1;
     if (now) { Object.assign(c, { az: g.az, el: g.el, r: g.r, h: g.h }); c.t.copy(g.t); }
   }
   // насколько текущий ракурс отличается от заданного, радианы
   away(v) { const a = qx(v.el * RAD).multiply(qy(v.az * RAD)); return this.turn.quaternion.angleTo(a); }
+  // игрок повернул вещь сам и далеко от того, как её поставила камера
+  get mine() { return !this.auto && !!this.base && this.away(this.base) > .3; }
+  /* Какая доля цели открыта, если смотреть из точки from в точку c (всё в координатах вещи, r — радиус цели).
+     Маленький снимок: собранное рисуем чёрным, цели — зелёным и красным, считаем точки; второй снимок без собранного — сколько точек могло бы быть.
+     solid, main, side — списки [геометрия, матрица]; возвращает доли [main, side] */
+  seen(from, c, r, solid, main, side = []) {
+    const N = 96, R = this.r, paint = (color, over) => new T.MeshBasicMaterial({ color, side: T.DoubleSide, toneMapped: false, fog: false, ...(over ? { blending: T.AdditiveBlending, transparent: true, depthWrite: false } : {}) });
+    const k = this.peep ??= { to: new T.WebGLRenderTarget(N, N), cam: new T.PerspectiveCamera(30, 1, .1, 200), px: new Uint8Array(N * N * 4), black: paint(0), green: paint(0x00ff00, true), red: paint(0xff0000, true) };
+    const world = p => this.turn.localToWorld(p.clone()), eye = world(from), at = world(c), d = eye.distanceTo(at), add = (list, m) => list.map(([geo, mat]) => { const o = new T.Mesh(geo, m); o.matrixAutoUpdate = o.matrixWorldAutoUpdate = o.frustumCulled = false; o.matrixWorld.copy(mat); return o; });
+    Object.assign(k.cam, { fov: 2 * Math.atan(r * 1.08 / d) / RAD, near: Math.max(.05, d * .02), far: d + 60 }); k.cam.position.copy(eye); k.cam.up.set(0, Math.abs(eye.y - at.y) > d * .95 ? 0 : 1, Math.abs(eye.y - at.y) > d * .95 ? 1 : 0); k.cam.lookAt(at); k.cam.updateProjectionMatrix();
+    const scene = new T.Scene(), wall = add(solid, k.black); scene.add(...wall, ...add(main, k.green), ...add(side, k.red));
+    const shot = () => { R.clear(); R.render(scene, k.cam); R.readRenderTargetPixels(k.to, 0, 0, N, N, k.px); let g = 0, e = 0; for (let i = 0; i < k.px.length; i += 4) { if (k.px[i] > 99) e++; if (k.px[i + 1] > 99) g++; } return [g, e]; };
+    const live = R.shadowMap.autoUpdate; R.shadowMap.autoUpdate = false; R.setRenderTarget(k.to); R.setClearColor(0, 1);      // после карты теней цвет очистки остаётся белым
+    const a = shot(); for (const o of wall) o.visible = false; const b = shot(); R.setRenderTarget(null); R.shadowMap.autoUpdate = live;
+    return a.map((n, i) => b[i] ? n / b[i] : 0);
+  }
   get settled() { const v = this.view, g = this.goal; return !this.auto || (Math.abs(near(v.az, g.az)) + Math.abs(v.el - g.el) < .06 && v.t.distanceTo(g.t) < .25); }
 
   // Палец крутит двигатель один к одному, после отпускания он докручивается сам

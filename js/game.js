@@ -124,18 +124,55 @@ const tweens = new Set();
 const tween = (d, f, e = EZ.io, delay = 0) => new Promise(r => { tweens.add({ t: -delay, d, f, e, r }); });
 const wait = d => tween(d, () => {});
 const look = (v, now, p) => { if (!v) return; S.view = v; S.focus = p; stage.look(frame(v, p), now); };
+/* Ракурс — за игроком. Повернул вещь сам — камера её обратно не крутит: меняется только точка, на которую смотрим, и охват.
+   Поворачивает лишь тогда, когда места с этой стороны почти не видно (или игрок просит: двойное касание, подсказка в меню).
+   see — где работать: деталь или список шаров { c, r }; soft — и без игрока не поворачивать, если нужная сторона и так видна */
+function aim(v, p, see = p, soft) {
+  if (!v) return false; const mine = stage.mine; S.see = see; if (v.az != null && !(mine ? open(v, see, soft ? .12 : .34) : soft && stage.away(v) <= .75)) { look(v, false, p); return true; }
+  if (S.view === v && S.focus === p) { if (mine) shift(see); return false; }
+  const was = stage.goal.r; S.view = v; S.focus = p; let f = frame(v, p, mine, see), keep = Math.abs((f.r || was) / was - 1) < .25; if (keep && mine && stage.zoom !== 1) { const z = refit(f, see, stage.zoom); if (z.fits === false) keep = false; else f = z; }
+  stage.look({ r: f.r, t: f.t, h: f.h }, false, keep); return false;
+}
+// Повернул так, что место ушло за край экрана: сдвигаем кадр, не поворачивая вещь
+const shift = see => { const g = stage.goal; stage.look(refit({ r: g.r, h: g.h, t: g.t.toArray() }, see, stage.zoom), false, true); };
+const inside = q => q.x > 10 && q.x < stage.w - 10 && q.y > (aside() ? 10 : stage.pad.top) && q.y < stage.h - (dock.col ? 10 : stage.pad.bottom);
+function settle() {
+  S.calmAt = 0; if (!stage.mine || S.drag || S.busy) return; if (S.mode === 'holds' && S.holds) { const g = group(); if (!g.some(i => inside(holdPx(i)))) shift(points(g)); }
+  else if (S.mode === 'build') { const p = P[next()]; if (p && !inside(slotPx(p))) shift(p); } else if (spins() && !inside(spot())) shift(S.see);
+}
+const balls = {}, ball = r => balls[r = +r.toFixed(3)] ||= new T.SphereGeometry(r, 12, 8);
+// Место открыто игроку хотя бы на треть от того, что видно с записанного ракурса (деталь уже в руке — хватает и малого). Деталь уходит внутрь — хватит видеть начало её пути, если она входит с нашей стороны
+function open(v, see, enough) {
+  if (!see || Array.isArray(see) && !see.length) return true; engine.updateWorldMatrix(true, true); const solid = [], add = o => o.traverseVisible(m => { if (m.isMesh && !m.material.transparent && !m.userData.wire) solid.push([m.geometry, m.matrixWorld]); });
+  for (const i of L.order) if (P[i].placed && P[i] !== see && P[i].obj.parent) add(P[i].obj);
+  const box = new T.Box3(), W = engine.matrixWorld; let main, side = [];
+  if (see.ghost) {
+    const w = see.at(0), pose = (pos, q) => W.clone().multiply(new T.Matrix4().compose(pos, q, V(1, 1, 1))), from = pose(w.pos, w.q), home = pose(see.home, see.q); main = see.ghost.children.map(k => [k.geometry, home.clone().multiply(k.matrix)]); side = see.ghost.children.map(k => [k.geometry, from.clone().multiply(k.matrix)]);
+    for (const c of corners(see)) { box.expandByPoint(c); box.expandByPoint(c.sub(see.home).applyQuaternion(see.q.clone().invert()).applyQuaternion(w.q).add(w.pos)); }
+  } else main = see.map(({ c, r }) => { box.expandByPoint(c.clone().addScalar(r)); box.expandByPoint(c.clone().addScalar(-r)); return [ball(r), W.clone().multiply(new T.Matrix4().makeTranslation(c.x, c.y, c.z))]; });
+  const c = box.getCenter(V()), R = box.getSize(V()).length() / 2, t = V(...(v.t || c.toArray())), k = Math.PI / 180, from = (az, el) => stage.seen(V(0, 0, stage.dist).applyQuaternion(facing(az, el).invert()).add(t), c, R, solid, main, side);
+  const [a, b] = from(stage.view.az, stage.view.el); if (a > .5) return true; const [a0, b0] = from(v.az * k, v.el * k); if (a0 > .12 && a >= enough * a0) return true;
+  return b >= enough * b0 && (a0 <= .12 || !!see.ghost && see.mid(0).sub(see.mid(1)).normalize().transformDirection(W).z > .25);
+}
+const facing = (az, el) => new T.Quaternion().setFromAxisAngle(V(1, 0, 0), el).multiply(new T.Quaternion().setFromAxisAngle(UP, az));
+// С чужого ракурса место может уйти за край кадра: сдвигаем точку, а если место крупнее кадра — отъезжаем
+function refit(v, see, zoom = 1) {
+  const all = !see ? [] : see.ghost ? corners(see) : see.flatMap(({ c, r }) => [-1, 1].flatMap(s => [V(r * s, 0, 0), V(0, r * s, 0), V(0, 0, r * s)].map(d => d.add(c)))); if (!all.length || !v.r) return v;
+  const q = facing(stage.view.az, stage.view.el), t = V(...(v.t || stage.goal.t.toArray())), h = v.h || .78, at = all.map(c => c.sub(t).applyQuaternion(q)), span = k => [Math.min(...at.map(c => c[k])), Math.max(...at.map(c => c[k]))], [x0, x1] = span('x'), [y0, y1] = span('y'), r = zoom === 1 ? Math.max(v.r, (x1 - x0) / 2 * 1.2, (y1 - y0) / 2 * 1.2 / h) : v.r, X = r * zoom * .88, Y = X * h;
+  const slide = (a, b, m) => b - a > 2 * m ? (a + b) / 2 : a < -m ? a + m : b > m ? b - m : 0; return { ...v, r, t: t.add(V(slide(x0, x1, X), slide(y0, y1, Y), 0).applyQuaternion(q.invert())).toArray(), fits: x1 - x0 <= 2 * X && y1 - y0 <= 2 * Y };
+}
 /* Ракурсы записаны под телефон: r — сколько видно по ширине. В большом окне решает высота, и вещь обрезало бы сверху и снизу.
    Поэтому там отъезжаем, пока не влезет всё собранное, но детали остаются хотя бы на четверть крупнее, чем на телефоне; сама деталь p и её место влезают всегда */
 const roomy = () => Math.min(stage.w, stage.h) > 500 || aside();      // у телефона на боку высоты ещё меньше, чем в окне: мерка та же
-function frame(v, p) {
-  if (!roomy() || !v.r || v === L.title || v === L.overview) return v; if (v === L.play) return aside() && stage.h > 500 ? { ...v, h: (v.h || .78) * 1.15 } : v;
+function frame(v, p, mine, see) {
+  if (!v.r || v === L.title || v === L.overview) return v; if (!roomy()) return mine ? refit(v, see) : v; if (v === L.play) return aside() && stage.h > 500 ? { ...v, h: (v.h || .78) * 1.15 } : v;
   const free = Math.max(200, stage.h - stage.pad.top - stage.pad.bottom), wide = (stage.w - stage.pad.left - stage.pad.right) / free, tan = Math.tan(stage.cam.fov * Math.PI / 360) * free / stage.h, k = Math.PI / 180, t = V(...(v.t || stage.goal.t.toArray()));
-  const az = v.az == null ? stage.view.az : v.az * k, el = v.el == null ? stage.view.el : v.el * k, turn = new T.Quaternion().setFromAxisAngle(V(1, 0, 0), el).multiply(new T.Quaternion().setFromAxisAngle(UP, az)), base = v.h || .78;
+  const az = mine || v.az == null ? stage.view.az : v.az * k, el = mine || v.el == null ? stage.view.el : v.el * k, turn = facing(az, el), base = v.h || .78;
   const need = (list, h = base) => { const all = list.flatMap(o => o.isVector3 ? [o] : corners(o)).map(c => c.sub(t).applyQuaternion(turn)); for (let n = 0; n < 4; n++) { const D = v.r * h / tan; h = Math.max(base, ...all.map(c => Math.max(Math.abs(c.y), Math.abs(c.x) / wide) * D / Math.max(D * .3, D - c.z) / v.r)); } return h; };
   const shown = L.order.map(i => P[i]).filter(o => o.placed || o === p), cap = Math.max(base, free / (stage.h > 500 ? 500 : 360)), spots = S.holds ? S.holds.items.filter(i => i.view === v && !i.ok).map(i => i.p.clone().addScaledVector(i.d, i.body ? 0 : .3 * i.s)) : []; let whole = need(shown) * 1.05;
   // всё собранное может влезть, если встать по центру: тогда так и встаём
   if (shown.length) { const was = t.clone(), all = shown.flatMap(corners).map(c => c.sub(t).applyQuaternion(turn)), mid = a => (Math.min(...a) + Math.max(...a)) / 2; t.add(V(mid(all.map(c => c.x)), mid(all.map(c => c.y)), 0).applyQuaternion(turn.clone().invert())); const w = need(shown) * 1.05; if (w <= cap) whole = w; else t.copy(was); }
-  return { ...v, t: t.toArray(), h: Math.max(base, Math.min(whole, cap), p ? need([p]) * (stage.h > 500 ? 1.1 : 1.2) : 0, spots.length ? need(spots) * 1.2 : 0) };
+  const f = { ...v, t: t.toArray(), h: Math.max(base, Math.min(whole, cap), p ? need([p]) * (stage.h > 500 ? 1.1 : 1.2) : 0, spots.length ? need(spots) * 1.2 : 0) }; return mine ? refit(f, see) : f;
 }
 // восемь углов детали на её месте, в координатах вещи
 const corners = p => [0, 1, 2, 3, 4, 5, 6, 7].map(i => V(p.box[i & 1 ? 'max' : 'min'].x, p.box[i & 2 ? 'max' : 'min'].y, p.box[i & 4 ? 'max' : 'min'].z).applyQuaternion(p.q).add(p.home));
@@ -158,7 +195,7 @@ function layout() {
   pad.top = id === 'run' ? 24 : wide ? id === 'build' ? 24 : gap : H.bottom; pad.left = wide && id !== 'run' ? H.right * (id === 'title' ? .75 : .55) : 0;
   const from = i => w - $(i).getBoundingClientRect().left; pad.right = !wide ? 0 : id === 'run' ? from('sheet') + 8 : id === 'title' ? from($('bays').hidden ? 'begin' : 'bays') : col ? w - d.x : pad.left;
   pad.bottom = wide && (id === 'run' || id === 'title' || col) ? gap : id === 'title' ? h - ($('bays').hidden ? $('begin') : $('bays')).getBoundingClientRect().top : id === 'run' ? panel.height : S.showGoal ? h - d.y : 24;
-  if (other && S.view?.r) { const { r, t, h } = frame(S.view, S.focus); if (t) stage.look({ r, t, h }); }      // окно растянули — кадр подобрать заново
+  if (other && S.view?.r) { const { r, t, h } = frame(S.view, S.focus, stage.mine, S.focus); if (t) stage.look({ r, t, h }); }      // окно растянули — кадр подобрать заново
 }
 
 /* ---------- детали под рукой ---------- */
@@ -201,13 +238,12 @@ const next = () => L.order.find(id => !P[id].placed && ready(id) && L.trays[S.tr
 function advance() {
   S.work = null; S.helped = false; const i = L.trays.findIndex(t => t.some(id => !P[id].placed)); save();
   if (i < 0) { clearHand(); pit(false); S.showGoal = 0; S.tray = 99; return serve(); }
-  S.mode = 'build'; S.showGoal = 1; if (i !== S.tray) { clearHand(); deal(i); if (i) play(L.flips?.includes(i) ? 'flip' : 'bell', L.flips?.includes(i) ? .5 : .14, L.flips?.includes(i) ? 1 : 1.3); }
-  prompt();
+  S.mode = 'build'; S.showGoal = 1; if (i !== S.tray) { clearHand(); deal(i); const flip = prompt() && L.flips?.includes(i); if (i) play(flip ? 'flip' : 'bell', flip ? .5 : .14, flip ? 1 : 1.3); } else prompt();
 }
 function prompt() {
   const id = next(), p = P[id]; if (!p) return; S.idle = 0;
-  say(p.def.task, p.def.tip || step()); look(p.def.view, false, p);
-  if (id === L.order[0]) guideTo(p);
+  say(p.def.task, p.def.tip || step()); const turned = aim(p.def.view, p);
+  if (id === L.order[0]) guideTo(p); return turned;
 }
 const local = v => engine.localToWorld(v.clone()), slotPx = p => stage.px(local(p.home.clone().add(p.m)));
 
@@ -233,8 +269,7 @@ function grab(cell, x, y, touch) {
   const p = P[cell.id]; S.guide = null; S.idle = 0; play(p.def.take || (p.def.heavy ? W.heavy : W.take), .7); buzz(10);
   const h = cell.holder, q0 = stage.turn.quaternion.clone().invert().multiply(h.quaternion);
   engine.add(p.obj); h.visible = false; $('name').textContent = p.def.task;
-  // если место и так видно, ракурс игрока не трогаем
-  if (stage.away(p.def.view) > .75) look(p.def.view, false, p); else { S.view = p.def.view; S.focus = p; const { r, t, h } = frame(p.def.view, p); stage.look({ r, t, h }); }
+  aim(p.def.view, p, p, true);
   const slots = [p, ...mates(p).filter(i => i !== p.id && !P[i].placed && ready(i)).map(i => P[i])];
   S.drag = { id: p.id, cell, x, y, y0: y, touch, k: 0, u: 0, n: 0, q0, s0: h.scale.x * 100, slots, slot: p, snap: false, pos: null };
   slots.forEach(s => { s.ghost.visible = true; });
@@ -296,7 +331,7 @@ async function install(p, from, n = 0) {
   if (D.rock) { await rockIn(p); if (run !== S.run) return; } if (D.tap) { await tapIn(p); if (run !== S.run) return; } if (D.twist) { await twist(p); if (run !== S.run) return; } wires();
   if (D.press) { await clips(p); if (run !== S.run) return; }
   if (D.then) { S.busy++; await D.then(sim, tween); if (run !== S.run) return; S.busy--; }
-  if (D.after) { S.busy++; look(D.after); await wait(1.5); if (run !== S.run) return; S.busy--; }
+  if (D.after) { S.busy++; if (!stage.mine) look(D.after); await wait(1.5); if (run !== S.run) return; S.busy--; }
   const screws = async () => { if (D.bolts && !D.late) await bolts([p], D.bolts.map(b => [p, b]), !!D.star); };
   if (!D.align) await screws(); if (run !== S.run) return;
   if (D.align) { await alignTo(p); if (run !== S.run) return; await screws(); if (run !== S.run) return; }
@@ -342,7 +377,7 @@ const clips = p => { const t = p.def.press; t.move?.(p.obj, t.points.map(() => 0
 
 /* ---------- покачать: деталь идёт туго, палец водит влево-вправо, и она оседает с каждым качком ----------
    axis — вокруг чего качается; ось вдоль посадки значит «поводить шестерню, пока зубья не войдут» */
-const rockIn = p => new Promise(done => { const t = p.def.rock; S.mode = 'rock'; S.showGoal = 0; S.rock = { p, t, done, ax: V(...t.axis), d: V(...t.d), n: t.n || 5, k: 0, a: 0, goal: 0, sink: 0, dir: 0, run: 0 }; look(t.view || p.def.view); say(t.task || 'Rock it into place', twists(t) ? HOLD : 'Press and hold'); spotGuide(); });
+const rockIn = p => new Promise(done => { const t = p.def.rock; S.mode = 'rock'; S.showGoal = 0; S.rock = { p, t, done, ax: V(...t.axis), d: V(...t.d), n: t.n || 5, k: 0, a: 0, goal: 0, sink: 0, dir: 0, run: 0 }; aim(t.view || p.def.view, undefined, p); say(t.task || 'Rock it into place', twists(t) ? HOLD : 'Press and hold'); spotGuide(); });
 const twists = t => Math.abs(V(...t.axis).normalize().dot(V(...t.d).normalize())) > .9;      // деталь поворачивают вокруг оси посадки, а не шатают
 const rockPx = () => { const p = S.rock.p; return stage.px(local(S.rock.t.hub ? V(...S.rock.t.hub) : p.stop.clone().add(p.m))); };
 // Палец ведут туда, куда едет ближняя к нам сторона детали: у колеса на лежачей оси это вверх-вниз. Поперёк тоже считается
@@ -366,11 +401,14 @@ async function serve() {
 }
 const holds = h => new Promise(done => {
   S.mode = 'holds'; S.holds = Object.assign(h, { done, act: null, next: null, gap: 0, screw: h.tool in { hex: 1, flat: 1, driver: 1, hand: 1 }, tick: 0 }); S.showGoal = 0; S.twirl = 0;
-  $('marks').replaceChildren(...h.items.map(() => document.createElement('i'))); say(h.title, h.tip); look(h.items[0].view);
+  $('marks').replaceChildren(...h.items.map(() => document.createElement('i'))); say(h.title, h.tip); reachFor();
   const i = h.items[0]; if (!S.taught || !h.screw || h.tool === 'hand') S.guide = { hold: () => holdPx(h.tool === 'hand' ? i : group()[0]) };
 });
-// точки, до которых можно дотянуться в текущем ракурсе
-function group() { const left = S.holds.items.filter(i => !i.ok); return S.holds.star ? left.slice(0, 1) : left.filter(i => i.view === left[0].view); }
+// точки, до которых можно дотянуться: в ракурсе камеры — записанные для него, а повернул игрок — все, что смотрят на него
+const faces = i => i.d.clone().transformDirection(engine.matrixWorld).z > -.15;
+function group() { const left = S.holds.items.filter(i => !i.ok); if (S.holds.star) return left.slice(0, 1); const front = stage.mine ? left.filter(faces) : [], on = front.filter(i => inside(holdPx(i))); return on.length ? on : (front.length ? front : left).filter((i, n, a) => i.view === a[0].view); }
+const points = list => list.map(i => ({ c: i.p.clone().addScaledVector(i.d, i.body ? 0 : .3 * i.s), r: .16 * i.s }));
+function reachFor() { const g = group(); return stage.mine && !g.some(faces) ? look(g[0].view) : aim(g[0].view, undefined, points(g)); }
 const holdPx = i => stage.px(local(i.p.clone().addScaledVector(i.d, i.body ? 0 : .3 * i.s)));
 const closest = (list, x, y, max) => { let b = null; for (const i of list) { const q = holdPx(i), d = Math.hypot(q.x - x, q.y - y); if (d < max) { max = d; b = i; } } return b; };
 const HUM = { hex: 'screw', flat: 'screw', driver: 'wscrew', hand: 'twist', fuel: 'petrol' }, END = { hex: 'tight', flat: 'tight', driver: 'wtight', hand: 'tight', oil: 'drop', fuel: 'lid' };
@@ -414,7 +452,7 @@ function holdsUpdate(dt) {
   a.ok = true; a.swing = a.more = 0; holdRest(); if (h.tool === 'press') play(h.snd, .9); else if (END[h.tool]) play(END[h.tool], h.screw ? .9 : .8); buzz(h.screw ? 34 : 18); if (h.screw || h.tool in { mallet: 1, press: 1 }) { if (!calm) stage.shake = .3; pop(q); S.taught = true; }
   if (a.body) seat(a.body); else if (a.o) { a.o.position.copy(a.p); fix(a.part, a.o); }
   const left = h.items.filter(i => !i.ok).length; if (!left) { $('marks').replaceChildren(); S.holds = null; if (S.act === 'hold') S.act = 'spent'; return h.done(); }
-  say(h.title, `${h.items.length - left} of ${h.items.length}`); const g = group(); if (g[0].view !== a.view) look(g[0].view);
+  say(h.title, `${h.items.length - left} of ${h.items.length}`); const g = group(); if (stage.mine && g.some(faces)) { if (!g.some(i => inside(holdPx(i)))) aim(g[0].view, undefined, points(g)); } else if (g[0].view !== a.view) look(g[0].view);
   if (S.act === 'hold' || S.key || S.auto) { h.next = closest(g, q.x, q.y, 1e9); h.gap = .12; }
 }
 // Киянка: каждое касание — удар, прижатый палец бьёт сам. Клин садится за три удара
@@ -423,21 +461,23 @@ function hammer(h, a, dt) {
   a.swing += dt; if (a.swing > .13 && !a.hit) { a.hit = true; const n = a.n = (a.n || 0) + 1; play(h.snd || 'tap', .75 + n * .1, .9 + n * .13); buzz(12 + n * 6); if (!calm) stage.shake = .18 + n * .08; }
   if (a.hit) { const N = a.hits || 3; a.prog = a.n >= N ? Math.min(1, a.prog + dt * 9) : Math.min(a.n / N, a.prog + dt * 9); } if (a.swing > .37) { a.swing = 0; if (h.act !== a && !a.more) { for (const t of Object.values(tools)) t.visible = false; $('ring').style.opacity = 0; } else if (!a.more) a.more = 1; }
 }
-function pop(q) { const el = $('pop'); el.style.transform = `translate(${q.x}px,${q.y}px)`; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }     // зелёное кольцо: затянуто
+function pop(q) { const el = $('pop'); el.style.translate = `${q.x}px ${q.y}px`; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }     // зелёное кольцо: затянуто
 
 /* ---------- угол пальца вокруг оси на экране; растёт против часовой, если смотреть навстречу оси ---------- */
+const edgeOn = ax => { S.flat = stage.mine && Math.abs(ax.clone().transformDirection(engine.matrixWorld).z) < .34; };      // решаем при касании: посреди жеста счёт не меняется
 function around(x, y, c, ax) {
   const w = local(c), q = stage.px(w), n = ax.clone().transformDirection(engine.matrixWorld), s = Math.sign(n.z) || 1, r = Math.hypot(x - q.x, y - q.y);
   if (E.upright) {      // ось стоит вертикально и видна под углом: круг на экране сплющен, угол берём в плоскости вращения
     const o = stage.cam.position, d = stage.unproject(x, y, V(0, 0, 0)).sub(o).normalize(), k = d.dot(n);
     if (Math.abs(k) > .2) { const h = engine.worldToLocal(o.clone().addScaledVector(d, w.clone().sub(o).dot(n) / k)).sub(c), [u, v] = basis(ax); return { a: Math.atan2(h.dot(v), h.dot(u)), r }; }
   }
+  if (S.flat) return { a: ((x - q.x) * n.y + (y - q.y) * n.x) / (Math.hypot(n.x, n.y) * 70), r: 99 };      // колесо видно с ребра: палец ведёт его ближний край
   return { a: Math.atan2(q.y - y, x - q.x) * s, r };
 }
 
 /* ---------- совместить метки: деталь крутится пальцем, пока белые точки не встретятся ---------- */
 const alignTo = p => new Promise(done => {
-  const a = p.def.align, run = S.run; S.mode = 'align'; S.showGoal = 0; S.align = { p, a, done, lift: 0, tooth: 0, hub: a.hub ? V(...a.hub) : p.home.clone(), ax: V(...(a.axis || [0, 0, 1])), key: a.key || 'camOff' }; look(a.view);
+  const a = p.def.align, run = S.run; S.mode = 'align'; S.showGoal = 0; S.align = { p, a, done, lift: 0, tooth: 0, hub: a.hub ? V(...a.hub) : p.home.clone(), ax: V(...(a.axis || [0, 0, 1])), key: a.key || 'camOff' }; aim(a.view, undefined, a.marks.map(([id, m]) => { const o = P[id].obj; o.updateWorldMatrix(true, false); return { c: engine.worldToLocal(o.localToWorld(V(...(m || o.userData.mark)))), r: .1 }; }));
   const A = S.align; tween(.45, k => { if (run !== S.run) return; sim[A.key] = a.off * k; A.lift = (a.lift || 0) * k; }).then(() => { A.set = true; });
   $('marks').replaceChildren(...a.marks.map(() => document.createElement('i'))); say(a.task || 'Line up the marks', HOLD); spotGuide();
 });
@@ -456,7 +496,7 @@ function alignTurn(da) {
 /* ---------- провернуть вал рукой, подвести пламя, завести пружину ----------
    turns — сколько оборотов нужно; key с окном [a, b] — вместо оборотов регулировка до нужного места */
 const turn = t => new Promise(done => {
-  S.mode = 'turn'; S.showGoal = 0; S.turn = { t, done, hub: V(...t.hub), ax: V(...(t.axis || [0, 0, 1])), sum: 0, v: 0, seg: 0, hold: 0, reach: t.reach || t.r * 1.35 }; look(t.view); say(t.task, HOLD); sim.w = 0; if (!t.key) putDial(t.dial || t.hub, t.r, S.turn.ax);
+  S.mode = 'turn'; S.showGoal = 0; S.turn = { t, done, hub: V(...t.hub), ax: V(...(t.axis || [0, 0, 1])), sum: 0, v: 0, seg: 0, hold: 0, reach: t.reach || t.r * 1.35 }; aim(t.view, undefined, [{ c: V(...(t.dial || t.hub)), r: S.turn.reach / 2 }]); say(t.task, HOLD); sim.w = 0; if (!t.key) putDial(t.dial || t.hub, t.r, S.turn.ax);
   spotGuide();
 });
 function turnBy(da) {
@@ -527,7 +567,7 @@ function help() {
 
 /* ---------- пуск ---------- */
 function readyToStart() {
-  const s = L.start; S.mode = 'start'; S.showGoal = 0; sim.stop(); sim.ready = true; look(s.view); say(s.task, s.touch || s.flick ? s.tip : HOLD); if (!s.touch) putDial(s.dial, s.dialR || s.r, V(...(s.axis || [0, 0, 1]))); startGuide(); save();
+  const s = L.start; S.mode = 'start'; S.showGoal = 0; sim.stop(); sim.ready = true; aim(s.view, undefined, s.r ? [{ c: V(...(s.dial || s.hub)), r: (s.dialR || s.r) * .7 }] : undefined); say(s.task, s.touch || s.flick ? s.tip : HOLD); if (!s.touch) putDial(s.dial, s.dialR || s.r, V(...(s.axis || [0, 0, 1]))); startGuide(); save();
 }
 function startGuide() { const s = L.start, h = V(...s.hub); S.guide = s.touch ? { hold: () => stage.px(local(V(...sim.aim()))) } : s.flick ? { a: () => bladePx(h, 2.5), b: () => bladePx(h, 3.6) } : { hold: spot }; }
 const bladePx = (h, a) => stage.px(local(h.clone().add(V(Math.cos(a) * L.start.r * .75, Math.sin(a) * L.start.r * .75, 0))));
@@ -572,8 +612,8 @@ const fill = i => i.style.setProperty('--p', `calc(${(i.value - i.min) / (i.max 
 function spotGuide() { S.guide = { hold: spot }; }
 function hint(byPlayer) {
   if (S.mode === 'run') return sim.teach?.();
-  S.idle = 0; look(S.view, false, S.focus);
-  if (S.mode === 'build' && !S.drag) { const p = P[next()]; if (!p) return; if (byPlayer && P[L.order[0]].placed) { S.hint++; save(); } look(p.def.view, false, p); guideTo(p, true); }
+  S.idle = 0; if (byPlayer) look(S.view, false, S.focus); else if (!S.told && stage.mine && S.view.az != null && stage.away(S.view) > .75) S.told = true, note(S.mouse ? 'Double-click to turn it back' : 'Double-tap to turn it back');      // сама игра вещь не крутит, только напоминает как
+  if (S.mode === 'build' && !S.drag) { const p = P[next()]; if (!p) return; if (byPlayer) { if (P[L.order[0]].placed) { S.hint++; save(); } look(p.def.view, false, p); } guideTo(p, true); }
   else if (S.mode === 'holds') S.guide = { hold: () => holdPx(group()[0]) }; else if (S.mode in { align: 1, rock: 1, turn: 1 }) spotGuide(); else if (S.mode === 'start') startGuide();
 }
 function guideUpdate() {
@@ -620,7 +660,7 @@ function centre(again) { if (!CFG.open || !E || near0 === E.id && !again) return
 function drawCoins() { const el = $('coins'), on = !!purse.next && (purse.built.size > 0 || purse.coins >= 1); el.hidden = !on; if (on) $('coinsN').textContent = `${Math.floor(purse.coins)} of ${purse.price}`; el.setAttribute('aria-label', on ? `Coins: ${$('coinsN').textContent}` : ''); }
 async function begin(resume) {
   if (S.mode === 'intro' || before(E)) return; initAudio(); if (!purse.own.has(E.id)) { if (!purse.buy()) return; play('coin', .9); $('c').classList.remove('pale'); }
-  host.tell('started', E.id); if (S.mode !== 'title' && S.mode !== 'run') whole(true); hush(); S.mode = 'intro'; S.run++; S.fast = false; S.xrayGoal = 0; const run = S.run, first = E.sounds;
+  host.tell('started', E.id); if (S.mode !== 'title' && S.mode !== 'run') whole(true); hush(); S.mode = 'intro'; S.run++; S.fast = S.told = false; S.xrayGoal = 0; const run = S.run, first = E.sounds;
   const cur = resume ? shelf.get('cur') : null, keep = new Set(cur?.done || []); for (let n = -1; n !== keep.size;) { n = keep.size; for (const i of keep) if (!L.parts[i]?.needs.every(k => keep.has(k))) keep.delete(i); }      // порядок сборки мог поменяться с прошлого раза
   if (!resume) shelf.set('cur', null);
   const w0 = sim.w, t0 = sim.th; sim.stop(); screen('build'); say(W.look, plural(COUNT, 'part', 'parts')); look(L.overview); drawCoins();
@@ -632,7 +672,7 @@ async function begin(resume) {
 }
 async function autoPlace(id) {   // без жестов: VoiceOver и клавиатура
   const cell = S.cells[cellOf(id)]; if (S.mode !== 'build' || S.busy || S.drag || !cell) return; if (!ready(id)) return refuse(cell);
-  const p = P[id]; look(p.def.view, false, p); engine.add(p.obj); takeOut(cell); install(p, 0);
+  const p = P[id]; aim(p.def.view, p, p, true); engine.add(p.obj); takeOut(cell); install(p, 0);
 }
 
 /* ---------- палец ---------- */
@@ -646,16 +686,16 @@ root.addEventListener('pointerdown', e => {
   if (S.drag) return;                                                        // второй палец крутит двигатель, пока первый держит деталь
   if (ptr.size === 2 && S.act === 'play' && S.play?.tap) { S.play.up(false); S.play = null; for (const k of ptr.keys()) if (k !== e.pointerId) ptr.delete(k); }      // печать двумя пальцами: вторая клавиша — это клавиша, а не щипок
   if (ptr.size === 2) { const [a, b] = [...ptr.values()]; gap = Math.hypot(a.x - b.x, a.y - b.y); if (S.act === 'hold') holdStop(); S.play?.up(true); S.play = S.spin = S.press = null; S.act = 'pinch'; return; } if (ptr.size > 1) return;
-  Object.assign(S, { act: 'orbit', id: e.pointerId, x0: x, y0: y, t0: e.timeStamp, moved: false, still: { t: stage.clock, x, y } }); stage.halt();
+  Object.assign(S, { act: 'orbit', id: e.pointerId, x0: x, y0: y, t0: e.timeStamp, moved: false, flat: false, still: { t: stage.clock, x, y } }); stage.halt();
   const cell = cellAt(x, y);
   if (S.mode === 'intro') S.fast = true;
   else if (cell && !S.busy) { S.act = 'part'; S.press = { cell, touch: e.pointerType !== 'mouse' }; buzz(5); }
   else if (S.mode === 'holds' && S.holds) { const i = closest(group(), x, y, reach()); if (i) { S.act = 'hold'; S.last = null; holdStart(i); } }
-  else if (S.mode === 'align' && S.align) { const A = S.align; if (near(x, y, A.hub, A.a.reach || 2.1)) { S.act = 'align'; if (stage.away(A.a.view) > .8) look(A.a.view); A.last = around(x, y, A.hub, A.ax).a; } }
-  else if (S.mode === 'rock' && S.rock) { const q = rockPx(); if (Math.hypot(q.x - x, q.y - y) < Math.max(150, Math.min(stage.w, stage.h) * .2)) { S.act = 'rock'; S.rock.x = x; S.rock.y = y; if (stage.away(S.rock.t.view || S.rock.p.def.view) > .8) look(S.rock.t.view || S.rock.p.def.view); } }
-  else if (S.mode === 'turn' && S.turn) { const h = S.turn; if (near(x, y, h.hub, h.reach)) { S.act = 'turn'; if (stage.away(h.t.view) > .8) look(h.t.view); h.last = around(x, y, h.hub, h.ax).a; } }
+  else if (S.mode === 'align' && S.align) { const A = S.align; if (near(x, y, A.hub, A.a.reach || 2.1)) { S.act = 'align'; edgeOn(A.ax); A.last = around(x, y, A.hub, A.ax).a; } }
+  else if (S.mode === 'rock' && S.rock) { const q = rockPx(); if (Math.hypot(q.x - x, q.y - y) < Math.max(150, Math.min(stage.w, stage.h) * .2)) { S.act = 'rock'; S.rock.x = x; S.rock.y = y; } }
+  else if (S.mode === 'turn' && S.turn) { const h = S.turn; if (near(x, y, h.hub, h.reach)) { S.act = 'turn'; edgeOn(h.ax); h.last = around(x, y, h.hub, h.ax).a; } }
   else if (sim.touch && (S.mode === 'run' || S.mode === 'start' && L.start.touch)) { const g = sim.touch(x, y, palm); if (g) { S.act = g.orbit ? 'orbit' : 'play'; S.play = g; } }
-  else if (S.mode === 'start' && !L.start.touch) { const s = L.start, h = V(...s.hub); if (near(x, y, h, s.r * 1.15)) { S.act = 'spin'; if (stage.away(s.view) > .8) look(s.view); S.spin = { a: around(x, y, h, V(...(s.axis || [0, 0, 1]))).a, t: e.timeStamp }; } }
+  else if (S.mode === 'start' && !L.start.touch) { const s = L.start, h = V(...s.hub); if (near(x, y, h, s.r * 1.15)) { S.act = 'spin'; edgeOn(V(...(s.axis || [0, 0, 1]))); S.spin = { a: around(x, y, h, V(...(s.axis || [0, 0, 1]))).a, t: e.timeStamp }; } }
 });
 root.addEventListener('pointermove', e => {
   const p = ptr.get(e.pointerId); if (e.pointerType === 'mouse') root.style.cursor = S.drag || S.press ? 'grabbing' : p || e.target.closest('.ui') ? '' : cellAt(e.clientX, e.clientY) ? 'grab' : S.mode === 'holds' && S.holds && closest(group(), e.clientX, e.clientY, reach()) ? 'pointer' : '';
@@ -678,8 +718,9 @@ root.addEventListener('pointermove', e => {
 function up(e) {
   if (!ptr.delete(e.pointerId)) return; initAudio(); stage.letGo(); if (S.act === 'pinch') { if (!ptr.size) S.act = null; return; } if (e.pointerId !== S.id) return;
   const cell = S.press?.cell; S.press = null; if (S.drag && !S.drag.auto) { dragUpdate(1 / 60); drop(); } if (S.act === 'hold') holdStop(); if (S.play) { S.play.up(S.moved || e.type !== 'pointerup'); S.play = null; }
-  if (cell && e.type === 'pointerup') { cell.hop = 1; const p = P[cell.id]; play(p.def.take || (p.def.heavy ? W.heavy : W.take), .4); note(p.def.name); if (ready(cell.id)) { if (stage.away(p.def.view) > .75) look(p.def.view, false, p); pulse(p); } }
+  if (cell && e.type === 'pointerup') { cell.hop = 1; const p = P[cell.id]; play(p.def.take || (p.def.heavy ? W.heavy : W.take), .4); note(p.def.name); if (ready(cell.id)) { aim(p.def.view, p, p, true); pulse(p); } }
   else if (S.act === 'orbit' && !S.moved) { if (e.timeStamp - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40) { look(S.view, false, S.focus); lastTap.t = 0; } else lastTap = { t: e.timeStamp, x: e.clientX, y: e.clientY }; }
+  else if (S.act === 'orbit') S.calmAt = stage.clock + .8;
   S.spin = null; S.act = null;
 }
 root.addEventListener('pointerup', up); root.addEventListener('pointercancel', up);
@@ -723,6 +764,7 @@ function tick(dt) {
   for (const t of [...tweens]) { if (!tweens.has(t)) continue; t.t += dt; if (t.t < 0) continue; const k = Math.min(1, t.t / t.d); t.f(t.e(k)); if (k >= 1) { tweens.delete(t); t.r(); } }
   if (['build', 'holds', 'align', 'turn', 'start'].includes(S.mode)) S.time += dt;
   if (['build', 'holds', 'align', 'turn'].includes(S.mode) && !S.guide && !S.act && !S.busy) { S.idle += dt; if (S.idle > (S.mode === 'build' ? 5 : 12)) hint(false); }
+  if (S.calmAt && stage.clock > S.calmAt && !S.act) settle();
   if (subT && stage.clock > subT) { subT = 0; drawSub(sub); }
   if ((second += dt) > 1) { second = 0; if (purse.tick() > 0) { purse.save(); drawCoins(); $('coins').classList.remove('hop'); void $('coins').offsetWidth; $('coins').classList.add('hop'); } if (S.mode === 'title' && purse.next) drawTitle(); }
   stage.bare = S.mode === 'build' && (S.alone || !L.order.some(i => P[i].placed)); stage.body = S.view?.body || E.body;      // висеть ещё нечему — и тени нет
@@ -745,4 +787,4 @@ setMuted(!!store.get().mute); drawSound(); setTone(); const got = purse.tick(); 
 host.watch({ pause: on => { S.halt = on; hold(on); }, sound: on => quiet(!on) });
 stage.update(0); document.fonts?.ready.then(layout); requestAnimationFrame(frameLoop);
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ go: ['build', 'holds', 'align', 'turn', 'start'].includes(S.mode) })); hot?.ready?.(d => { if (d?.go && shelf.get('cur')) begin(true); });
-window.game = { render: () => stage.render(S.show), win: started, next, S, E, P, sim, engine, stage, dock, purse, heard, slotPx, cellPx, cellOf, holdPx, group, spot, corners, around, palm, fingerFor, LEVEL: L, tick, lite, local, toTitle, V, drawTitle };   // для отладки и автотестов
+window.game = { render: () => stage.render(S.show), win: started, next, S, E, P, sim, engine, stage, dock, purse, heard, slotPx, cellPx, cellOf, holdPx, group, spot, corners, around, palm, fingerFor, open, look, LEVEL: L, tick, lite, local, toTitle, V, drawTitle };   // для отладки и автотестов
