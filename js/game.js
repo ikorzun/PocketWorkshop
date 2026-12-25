@@ -22,8 +22,8 @@ const BLUE = 0x0088ff, TILT = new T.Quaternion().setFromAxisAngle(V(1, 0, 0), .6
 const stage = new Stage($('c')), M = stage.M, worlds = new Map(), mats = {}; stage.engine.name = 'stand';
 let E, L, P, sim, engine, COUNT, W = WORDS, EM = M;                                      // текущий мотор, его уровень, детали, кинематика, группа и число деталей
 const purse = new Purse(CFG.engines, store); if (CFG.open) for (const e of CFG.engines) purse.own.add(e.id);      // open: монетки не нужны, открыто столько первых вещей, дальше — по цепочке
-// Какую вещь надо собрать, чтобы открылась эта: предыдущую на полке. null — уже открыта
-const before = e => { const i = CFG.engines.indexOf(e), b = CFG.engines[i - 1]; return CFG.open && i >= CFG.open && !purse.built.has(e.id) && !purse.built.has(b.id) ? b : null; };
+// Какую вещь надо собрать, чтобы открылась эта: предыдущую на полке. null — уже открыта. Начатая сборка не закрывается, даже если порядок на полке поменялся
+const before = e => { const i = CFG.engines.indexOf(e), b = CFG.engines[i - 1]; return CFG.open && i >= CFG.open && !purse.built.has(e.id) && !purse.built.has(b.id) && !store.get().cur?.[e.id]?.done?.length ? b : null; };
 wanted('wrong bell steel iron brass wood rail tight creak ring coin lid mesh tooth'.split(' '));
 
 /* Путь детали к месту: прямая от ins или ломаная via — [сдвиг x, y, z и поворот x, y, z в радианах], от дальней точки к ближней.
@@ -594,7 +594,7 @@ function drawTitle() {
     : E !== nx ? `Build the ${nx.name} first` : purse.ready ? `${plural(COUNT, 'part', 'parts')}. ${E.about}` : purse.rate ? `Enough coins in ${time(purse.wait)}` : `The ${CFG.engines[0].name} will earn the coins for it`;
   if (S.mode === 'title') { $('name').textContent = E.name; drawSub(text); }
   go.replaceChildren(half ? 'Continue' : built ? W.go : own ? 'Assemble' : `Assemble for ${E.price}`); if (!own) go.insertAdjacentHTML('beforeend', '<svg><use href="#i-coin"/></svg>');
-  if (need) { go.textContent = `Build the ${need.name} to unlock`; go.insertAdjacentHTML('afterbegin', '<svg><use href="#i-lock"/></svg>'); }
+  if (need) { go.textContent = `Build the ${need.name.length > 18 ? need.short : need.name} to unlock`; go.insertAdjacentHTML('afterbegin', '<svg><use href="#i-lock"/></svg>'); }
   go.classList.toggle('shut', !!need); go.disabled = !own && !(E === nx && purse.ready); alt.hidden = !half; alt.textContent = built ? W.go : 'Start Over';
   $('c').classList.toggle('pale', !own || !!need);
   for (const b of $('bays').children) { const e = CFG.engines.find(x => x.id === b.dataset.id), has = purse.own.has(e.id), done = purse.built.has(e.id); b.setAttribute('aria-pressed', e === E); const lack = before(e); b.setAttribute('aria-label', lack ? `${e.name}, locked. Build the ${lack.name} to unlock` : e.name); b.classList.toggle('locked', !has || !!lack); b.classList.toggle('ripe', !has && e === nx && purse.ready); b.lastElementChild.innerHTML = CFG.open ? e.short || e.name : has ? done ? 'Running' : 'Assemble' : `<svg><use href="#i-coin"/></svg>${e.price}`; }

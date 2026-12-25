@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Build eleven real machines on your phone with one finger",
+  "description": "Build twenty-one real machines on your phone with one finger",
   "scripts": {
     "start": "node tools/serve.mjs . 8123",
     "vendor": "node tools/vendor.mjs"

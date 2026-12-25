@@ -9,7 +9,7 @@ const FAKE = `(() => { const L = {}, on = o => { const m = L[o] = {}; return (e,
   initialize: () => new Promise(r => setTimeout(() => { log.push('init'); r(); }, 150)), setGameLoadingProgress: p => log.push('p' + p),
   platform: { language: 'en', isAudioEnabled: true, on: on('platform'), sendMessage: (m, o) => { log.push(m + (o ? ':' + o.level : '')); return Promise.resolve(); } },
   storage: { get: async k => { log.push('get' + k.length); return k.map(x => kept()[x] ?? null); }, set: async (k, v) => { log.push('set:' + k.join()); const o = kept(); k.forEach((x, i) => { o[x] = v[i]; }); sessionStorage.setItem('fake', JSON.stringify(o)); } },
-  advertisement: { isInterstitialSupported: true, interstitialState: 'closed', on: on('ads'), showInterstitial: p => { log.push('ad:' + p); emit('platform', 'pause', true); emit('platform', 'audio', false); setTimeout(() => { emit('platform', 'pause', false); emit('platform', 'audio', true); log.push('ad closed'); }, 600); } } }; })();`;
+  advertisement: { isInterstitialSupported: true, interstitialState: 'closed', on: on('ads'), showInterstitial: p => { log.push('ad:' + p); emit('platform', 'pause', true); emit('platform', 'audio', false); setTimeout(() => { emit('platform', 'pause', false); emit('platform', 'audio', true); log.push('ad closed'); }, 2500); } } }; })();`;
 const errs = [], out = [];
 const ready = async p => { await p.waitForFunction(() => window.game && (!window.__log || window.__log.includes('game_ready')), null, { timeout: 60000 }); await p.waitForTimeout(200); };
 const open = async (w = 393, h = 852, ctx) => {
@@ -26,7 +26,7 @@ else {
 const pick = await p.evaluate(() => CFG.engines[0].id), text = await p.evaluate(() => document.getElementById('play').textContent); ok('первая вещь открыта', text === 'Assemble', pick);
 // почти собранная вещь лежит в сохранении: остаётся открыть её и запустить
 const seed = () => p.evaluate(() => { const o = JSON.parse(sessionStorage.getItem('fake') || '{}'), s = typeof o['pocket-workshop'] === 'string' ? JSON.parse(o['pocket-workshop']) : {}; s.cur = Object.fromEntries(CFG.engines.slice(0, 2).map(e => [e.id, { done: e.level.order.slice(), time: 90, err: 0, hint: 0 }])); o['pocket-workshop'] = JSON.stringify(s); sessionStorage.setItem('fake', JSON.stringify(o)); });
-const build = async id => { await p.evaluate(id => game.toTitle(id), id); await p.click('#play'); await p.waitForFunction(() => game.S.mode === 'start', null, { timeout: 60000 }); await p.evaluate(() => game.win()); };
+const build = async id => { await p.evaluate(id => { CFG.engines.find(e => e.id === id).level.service = []; game.toTitle(id); }, id); await p.click('#play'); await p.waitForFunction(() => game.S.mode === 'start', null, { timeout: 60000 }); await p.evaluate(() => game.win()); };
 const has = await p.evaluate(() => typeof game.win === 'function');
 if (has && !real) {
   await seed(); await p.reload(); await ready(p);

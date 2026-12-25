@@ -1,18 +1,28 @@
 # Sparescrew
 
-Build eleven real machines on your phone with one finger, then use them.
+Build twenty-one real machines on your phone with one finger, then use them.
 
 **Play: https://ikorzun.github.io/PocketWorkshop/**
 
 | Machine | Parts | When it's built |
 | --- | --- | --- |
+| Petrol lighter | 15 | Flick the lid, strike the wheel, blow it out |
+| Nixie clock | 18 | Shows the real time in glowing digits |
 | Enigma | 18 | Type a message, it encrypts and decrypts it |
+| Digital watch | 19 | Time, alarm, stopwatch and light, all four buttons work |
 | Tape player | 22 | Wind the tape with a pencil, press play |
+| Mechanical keyboard | 18 | 43 keys, each one types and clicks |
 | Gasoline engine | 19 | One cylinder, two flywheels |
 | Candle engine | 22 | Runs on the heat of a candle |
+| Game controller | 20 | Two sticks, two motors and an old secret code |
+| Singing fish | 20 | Press the red button, it turns its head and sings |
+| Rifle scope | 20 | Zero it on a paper target, then ring the steel plate |
 | Safe | 25 | Three-wheel combination lock with a secret code |
+| Instant camera | 21 | Takes photos of your other machines |
+| Walking bird | 22 | Wind the spring, it walks on two legs |
 | Antikythera mechanism | 26 | Turn the crank, it predicts eclipses |
 | Music box | 25 | Three tunes on one cylinder |
+| Rotary engine | 24 | A Wankel with a window, watch the four strokes |
 | Radial engine | 40 | Five cylinders |
 | Dive watch | 40 | Caliber 3135, automatic |
 | Curta | 43 | A pocket calculator from 1948, it adds and subtracts |
@@ -48,6 +58,7 @@ MOUSE=1 tools/run.sh node tools/play.mjs /tmp/v8 v8 1440 780 none   # the same w
 tools/run.sh node tools/resume.mjs /tmp v8                     # continue after closing the game
 tools/run.sh node tools/tests/chain.mjs /tmp/chain 402 654    # which machines are open and when the next one opens
 tools/run.sh node tools/tests/enig.mjs /tmp/enig 393 852       # check that Enigma really encrypts
+tools/run.sh node tools/tests/side.mjs /tmp/side 844 390      # phone on its side: text, machine and choice never overlap
 tools/run.sh node tools/tests/help.mjs                         # press and hold, the wand button, keyboard
 tools/run.sh node tools/tests/outline.mjs                      # the place of the next part is lit, the finger shows the move
 tools/run.sh node tools/tests/auto.mjs /tmp/auto hold v8 393 852   # build by pressing and holding only (or help: by the wand only)
@@ -65,4 +76,4 @@ tools/run.sh node tools/audit/run.mjs enigma                   # look for parts 
 - Lock and music box: patents US 4905490 and US 461633.
 - Sounds and songs were made with ElevenLabs.
 
-An unofficial fan project. Rolex and Curta are trademarks of their owners, who are not affiliated with it.
+An unofficial fan project. Rolex, Curta and Casio are trademarks of their owners, who are not affiliated with it.
