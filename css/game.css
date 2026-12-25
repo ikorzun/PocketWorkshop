@@ -48,8 +48,8 @@ body[data-screen=run] #app::before{opacity:0}      /* заголовка нет 
 #sub{font-size:.882rem;line-height:1.333;color:var(--label2);font-variant-numeric:tabular-nums}
 #sub.alert{color:var(--label);font-weight:600}
 /* название игры в овальной рамке — в одной строке с кнопкой «Ещё» */
-#logo{position:absolute;left:20px;top:calc(var(--t) + 17px);width:auto;height:34px}body:not([data-screen=title]) #logo{display:none}
-[data-screen=title] #head{top:calc(var(--t) + 68px);right:20px}
+#logo{position:absolute;left:20px;top:calc(var(--t) + 21.25px);width:auto;height:25.5px}body:not([data-screen=title]) #logo{display:none}
+[data-screen=title] #head{top:calc(var(--t) + 64px);right:20px}
 [data-screen=title] #name{font-size:2rem;line-height:1.206;letter-spacing:-.018em}
 [data-screen=title] #sub{font-size:1rem;margin-top:4px}
 [data-screen=run] #head,[data-screen=run] #hint{display:none}
@@ -157,9 +157,9 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.25);background:
 @media(min-width:900px) and (min-height:480px) and (orientation:landscape){[data-screen=run] #ui{max-width:none}#sheet{left:auto;right:16px;bottom:16px;width:400px}}
 /* большое окно: лоток крупнее, полка показывает все модели сразу */
 @media(min-width:700px) and (min-height:560px){#dock{left:50%;right:auto;width:min(680px,100vw - 48px);transform:translateX(-50%);height:clamp(116px,17vh,190px)}#help[data-at=tray]{bottom:calc(var(--low) + clamp(116px,17vh,190px) + 11px)}#bays.strip{left:50%;right:auto;width:min(1052px,100vw);transform:translateX(-50%)}}
-@media(max-height:700px){#bays{--pic:52px}#bays img{height:52px}[data-screen=title] #head{top:calc(var(--t) + 58px)}#logo{height:30px;top:calc(var(--t) + 19px)}}
+@media(max-height:700px){#bays{--pic:52px}#bays img{height:52px}[data-screen=title] #head{top:calc(var(--t) + 58px)}#logo{height:22.5px;top:calc(var(--t) + 22.75px)}}
 @media(max-height:480px){[data-screen=title] #head{top:54px}#bays{max-width:280px;margin-left:auto;gap:4px}#bays{--pic:44px}#bays img{height:44px}[data-screen=title] #ui{max-width:none}#coins{right:auto;left:20px;top:auto;bottom:16px}#dock{height:84px}#help[data-at=tray]{bottom:calc(var(--low) + 95px)}#begin{max-width:280px;margin-left:auto}#sheet{max-width:384px;margin-left:auto}[data-screen=run] #ui{max-width:none}}
-@media(max-height:480px) and (orientation:landscape){[data-screen=title] #head{top:12px;left:168px;right:84px}}      /* на боку высоты мало: имя вещи встаёт справа от названия игры */
+@media(max-height:480px) and (orientation:landscape){[data-screen=title] #head{top:12px;left:136px;right:84px}}      /* на боку высоты мало: имя вещи встаёт справа от названия игры */
 @media(prefers-reduced-transparency:reduce){.glass{--glass:var(--solid)!important;-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media(prefers-contrast:more){:root{--blue:#1e6ef4;--red:#e9152d;--green:#008932;--label2:rgba(40,40,46,.9);--edge:rgba(0,0,0,.5)}:root[data-theme=dark]{--label2:rgba(235,235,245,.86);--edge:rgba(255,255,255,.5)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,*::backdrop{animation:none!important;transition-duration:.01s!important}}
