@@ -38,7 +38,7 @@ Build thirty-one real machines on your phone with one finger, then use them.
 | Curta | 43 | A pocket calculator from 1948, it adds and subtracts |
 | V8 engine | 43 | Rev it |
 
-The shelf runs from the easiest build to the hardest. The first two machines are open, each next one opens when you finish the one before it.
+The shelf runs from the easiest build to the hardest. The first two machines are open, each next one opens when you finish the one before it. Add `?all` to the address to open everything for a look.
 
 Parts go together in the order and direction the real ones do. You drag them in, tap them down, wiggle gears until the teeth meet and drive every screw.
 

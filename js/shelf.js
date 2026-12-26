@@ -1,6 +1,6 @@
 // Общая полка: все модели на одной странице, от простой сборки к сложной.
 // Порядок посчитан: время полной сборки (tools/play.mjs), число действий руками и число деталей, поровну.
-// open: сколько первых открыто сразу; каждая следующая открывается, когда собрана предыдущая.
+// open: сколько первых открыто сразу; каждая следующая открывается, когда собрана предыдущая. Со ссылкой ?all открыто всё: для просмотра.
 import { lighter } from './engines/lighter.js';
 import { harmonica } from './engines/harmonica.js';
 import { tama } from './engines/tama.js';
@@ -32,4 +32,4 @@ import { radial } from './engines/radial.js';
 import { watch } from './engines/watch.js';
 import { curta } from './engines/curta.js';
 import { v8 } from './engines/v8.js';
-window.CFG = { engines: [lighter, harmonica, tama, shaver, nixie, enigma, casio, cassette, keyboard, red, stirling, toaster, gamepad, fish, scope, lock, camera, microscope, bird, hand, antikythera, egg, musicbox, gameboy, carb, wankel, mpc, radial, watch, curta, v8], key: 'pocket-workshop', open: 2 };
+window.CFG = { engines: [lighter, harmonica, tama, shaver, nixie, enigma, casio, cassette, keyboard, red, stirling, toaster, gamepad, fish, scope, lock, camera, microscope, bird, hand, antikythera, egg, musicbox, gameboy, carb, wankel, mpc, radial, watch, curta, v8], key: 'pocket-workshop', open: /[?&]all\b/.test(location.search) ? 99 : 2 };
