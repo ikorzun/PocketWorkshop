@@ -1,0 +1,20 @@
+// Счётчик под пальцем: целая ночь с овцами, головка сброса, счёт без овец, переход через сотню, рентген
+import { open } from './base.mjs'; const [,, out, w = 393, h = 852] = process.argv, T = await open('tally', out, w, h), { t, ev, px, ok } = T, K = .125;
+const S = f => ev('game.sim.' + f), pad = () => ev('(()=>{const q=game.stage.px(game.local(game.V(...game.sim.aim())));return{x:q.x,y:q.y}})()'), say = async n => console.log(n, '|', await T.read(), '|', await T.lesson()), click = async () => T.tapAt(await pad()), val = () => S('value');
+const twist = async mm => { const q = await px(K, 31, 24.2, 7); await T.send('touchStart', q); const s = await ev(`game.stage.ppu*${K}`); for (let i = 1; i <= 12; i++) { await T.send('touchMove', { x: q.x, y: q.y - mm * s * i / 12 }); await t(.05); } await T.shot('knob'); await T.send('touchEnd'); await t(1.4); };
+const flip = async s => { if (!await T.p.evaluate(s => { const a = [...document.querySelectorAll('#controls label')].find(x => x.textContent.includes(s)), i = a?.querySelector('input') || a; i?.click(); return !!i; }, s)) T.fail('нет переключателя', s); }; await say('до'); await T.shot('ready');
+// ночь: одно нажатие на каждый прыжок и одно лишнее — на пса
+let n = 0, extra = 0, frames = 0; const seen = new Set(), marks = [3, 10, 20, 27];
+for (let i = 0; i < 1500 && !await S('med.asleep'); i++) {
+  await t(.1); const p = await S('med.passed'); while (n < p) { await click(); n++; if (marks.includes(n)) { await T.shot('night' + n); await say('прыгнули ' + n); } }
+  const act = await ev('(()=>{const m=game.sim.med,a=m.list.find(a=>a.st==="go"&&Math.abs(a.x_=0)===0&&a.act&&a.act!=="back"&&!a.told_&&(a.act==="d"?a.h>.6:a.act==="y"?a.yawned&&a.pt>1:a.pt>.6)),k=a||m.list.find(a=>(a.kind==="black"||a.kind==="lamb")&&a.h>.6&&!a.told_);if(!k)return"";k.told_=1;return k.act||k.kind})()');
+  if (act && !seen.has(act)) { seen.add(act); await T.shot('see-' + act); await say('видно ' + act); if (act === 'd') { await click(); extra = 1; } }
+}
+ok(seen.size === 5, 'не все вышли на лужайку', [...seen]); for (let i = 0; i < 60 && !await S('over'); i++) await t(.5); await T.shot('asleep'); await say('спят, секунд ' + (await S('clock')).toFixed(0)); ok(await S('over'), 'не уснули'); ok(await val() === n + extra && n === 30, 'счёт', await val(), n); ok((await T.lesson()).includes('There were 30'), 'нет итога', await T.lesson()); await t(3); await T.shot('glow');
+await twist(26); await say('утро'); ok(await val() === 0, 'не обнулился', await val()); await t(3); await T.shot('morning'); await t(6); ok(await S('med.on') && !await S('med.asleep'), 'утро не началось'); await T.shot('again');
+// без овец
+await flip('Count sheep'); await t(6); await say('без овец'); ok(await S('med.idle'), 'овцы не ушли'); await twist(2); ok(await val() === 0, 'сброс коротким касанием', await val()); for (let i = 0; i < 12; i++) { await click(); await t(.2); } await say('двенадцать'); ok(await val() === 12, 'двенадцать нажатий', await val()); await T.shot('twelve');
+for (let i = 0; i < 5; i++) { await T.send('touchStart', await pad()); await t(.05); await T.send('touchEnd'); await t(.05); } await t(1); await say('очередь'); ok(await val() === 17, 'быстрые нажатия теряются', await val());
+await T.press('Near 100'); await t(2.5); await T.shot('near'); await say('девяносто шесть'); ok(await val() === 96, 'не 96', await val()); for (let i = 0; i < 3; i++) { await click(); await t(.3); } await T.shot('99'); await say('99'); ok(await val() === 99, 'не 99', await val());
+await flip('See inside'); await t(.8); await T.send('touchStart', await pad()); await t(.034); await T.shot('carry'); await t(.3); await T.shot('100'); await T.send('touchEnd'); await t(.3); await say('100'); ok(await val() === 100, 'не 100', await val()); ok(await S('hundred') === 1, 'три колеса не заметили'); await flip('See inside');
+await flip('Count sheep'); await t(4.5); await say('снова овцы'); ok(await S('med.on') && await val() === 0 && !await S('near'), 'овцы не вернулись'); await T.shot('back'); await T.end();

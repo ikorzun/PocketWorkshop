@@ -1,9 +1,9 @@
 {
   "name": "pocket-workshop",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "private": true,
   "type": "module",
-  "description": "Build thirty-one real machines on your phone with one finger",
+  "description": "Build thirty-eight real machines on your phone with one finger",
   "scripts": {
     "start": "node tools/serve.mjs . 8123",
     "vendor": "node tools/vendor.mjs"

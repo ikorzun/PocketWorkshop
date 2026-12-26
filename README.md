@@ -1,22 +1,26 @@
 # Sparescrew
 
-Build thirty-one real machines on your phone with one finger, then use them.
+Build thirty-eight real machines on your phone with one finger, then use them.
 
 **Play: https://ikorzun.github.io/PocketWorkshop/**
 
 | Machine | Parts | When it's built |
 | --- | --- | --- |
 | Petrol lighter | 15 | Flick the lid, strike the wheel, blow it out |
+| Tally counter | 16 | Count sheep until everyone is asleep |
 | Harmonica | 16 | Play it with several fingers, or let a song wait for you |
 | Pocket pet | 15 | Hatch it, feed it, play with it |
+| Ratchet wrench | 17 | Work the pit stop: five nuts off, five nuts on |
 | Foil shaver | 18 | Give a very hairy cactus a shave |
 | Nixie clock | 18 | Shows the real time in glowing digits |
 | Enigma | 18 | Type a message, it encrypts and decrypts it |
+| Pull-back car | 19 | Six courses: cups, dominoes, a loop, a sleeping cat |
 | Digital watch | 19 | Time, alarm, stopwatch and light, all four buttons work |
 | Tape player | 22 | Wind the tape with a pencil, press play |
 | Mechanical keyboard | 18 | 43 keys, each one types and clicks |
 | Gasoline engine | 19 | One cylinder, two flywheels |
 | Candle engine | 22 | Runs on the heat of a candle |
+| Crank sharpener | 17 | Pick a pencil, turn the crank until the point is right |
 | Chrome toaster | 19 | Two slices, seven shades, and it pops |
 | Game controller | 20 | Two sticks, two motors and an old secret code |
 | Singing fish | 20 | Press the red button, it turns its head and sings |
@@ -31,8 +35,11 @@ Build thirty-one real machines on your phone with one finger, then use them.
 | Music box | 25 | Three tunes on one cylinder |
 | Handheld console | 22 | Comes with a cartridge you can play |
 | Twin carburetor | 25 | Start a cold engine and tune it by ear |
+| Spinning reel | 27 | Cast into a pond and see what bites |
 | Rotary engine | 24 | A Wankel with a window, watch the four strokes |
+| Rotary phone | 26 | Dial a number and see who picks up |
 | Sampler | 23 | Sixteen pads, record your own beat |
+| Differential | 26 | Drive through turns and watch the wheels share the speed |
 | Radial engine | 40 | Five cylinders |
 | Dive watch | 40 | Caliber 3135, automatic |
 | Curta | 43 | A pocket calculator from 1948, it adds and subtracts |
@@ -90,6 +97,13 @@ tools/run.sh node tools/audit/holes.mjs lighter               # pins and screws 
 - Enigma: [Crypto Museum](https://cryptomuseum.com/crypto/enigma/i) and [rotor details](https://en.wikipedia.org/wiki/Enigma_rotor_details).
 - Radial engine: [Edwards Radial 5 build log](https://www.hobby-machinist.com/threads/edwards-radial-5-build-thread-photos.84362/page-6).
 - Lock and music box: patents US 4905490 and US 461633.
+- Crank sharpener: patents US 2591756, 1872476, 756287, 640846.
+- Differential: patents US 2016343, 3052137, 1682386.
+- Spinning reel: patents US 4676450, 4279387, 4005832.
+- Pull-back car: patents US 5103936, 6196894, 4786269, 5638922.
+- Ratchet wrench: patents US 6109140, 3208318, 4520697.
+- Tally counter: patents US 2572784, 2692730.
+- Rotary phone: patents US 4144413, 1588517, 2217074, 597062.
 - Sounds and songs were made with ElevenLabs.
 
 An unofficial fan project. Rolex, Curta, Casio, Tamagotchi, Braun, Game Boy, Akai, MPC, Lada and Fabergé are trademarks of their owners, who are not affiliated with it.

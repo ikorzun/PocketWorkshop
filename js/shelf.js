@@ -2,16 +2,20 @@
 // Порядок посчитан: время полной сборки (tools/play.mjs), число действий руками и число деталей, поровну.
 // open: сколько первых открыто сразу; каждая следующая открывается, когда собрана предыдущая. Со ссылкой ?all открыто всё: для просмотра.
 import { lighter } from './engines/lighter.js';
+import { tally } from './engines/tally.js';
 import { harmonica } from './engines/harmonica.js';
 import { tama } from './engines/tama.js';
+import { ratchet } from './engines/ratchet.js';
 import { shaver } from './engines/shaver.js';
 import { nixie } from './engines/nixie.js';
 import { enigma } from './engines/enigma.js';
+import { pullcar } from './engines/pullcar.js';
 import { casio } from './engines/casio.js';
 import { cassette } from './engines/cassette.js';
 import { keyboard } from './engines/keyboard.js';
 import { red } from './engines/red.js';
 import { stirling } from './engines/stirling.js';
+import { sharpener } from './engines/sharpener.js';
 import { toaster } from './engines/toaster.js';
 import { gamepad } from './engines/gamepad.js';
 import { fish } from './engines/fish.js';
@@ -26,10 +30,13 @@ import { egg } from './engines/egg.js';
 import { musicbox } from './engines/musicbox.js';
 import { gameboy } from './engines/gameboy.js';
 import { carb } from './engines/carb.js';
+import { reel } from './engines/reel.js';
 import { wankel } from './engines/wankel.js';
+import { phone } from './engines/phone.js';
 import { mpc } from './engines/mpc.js';
+import { diff } from './engines/diff.js';
 import { radial } from './engines/radial.js';
 import { watch } from './engines/watch.js';
 import { curta } from './engines/curta.js';
 import { v8 } from './engines/v8.js';
-window.CFG = { engines: [lighter, harmonica, tama, shaver, nixie, enigma, casio, cassette, keyboard, red, stirling, toaster, gamepad, fish, scope, lock, camera, microscope, bird, hand, antikythera, egg, musicbox, gameboy, carb, wankel, mpc, radial, watch, curta, v8], key: 'pocket-workshop', open: /[?&]all\b/.test(location.search) ? 99 : 2 };
+window.CFG = { engines: [lighter, tally, harmonica, tama, ratchet, shaver, nixie, enigma, pullcar, casio, cassette, keyboard, red, stirling, sharpener, toaster, gamepad, fish, scope, lock, camera, microscope, bird, hand, antikythera, egg, musicbox, gameboy, carb, reel, wankel, phone, mpc, diff, radial, watch, curta, v8], key: 'pocket-workshop', open: /[?&]all\b/.test(location.search) ? 99 : 2 };
