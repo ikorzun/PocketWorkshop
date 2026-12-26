@@ -48,8 +48,8 @@ body[data-screen=run] #app::before{opacity:0}      /* заголовка нет 
 #name{font-size:1.294rem;line-height:1.27;font-weight:700;letter-spacing:-.012em;text-wrap:balance}
 #sub{font-size:.882rem;line-height:1.333;color:var(--label2);font-variant-numeric:tabular-nums}
 #sub.alert{color:var(--label);font-weight:600}
-/* название игры в овальной рамке — в одной строке с кнопками */
-#logo{position:absolute;left:calc(20px - var(--out));top:calc(var(--t) + 21.25px);width:auto;height:25.5px}body:not([data-screen=title]) #logo{display:none}
+/* название игры — эмблема старого автомобиля: хромовая рамка и буквы, оранжевая эмаль; в одной строке с кнопками. На светлом фоне край рамки держит тонкая тень */
+#logo{position:absolute;left:calc(20px - var(--out));top:calc(var(--t) + 19px);width:auto;height:30px;filter:drop-shadow(0 .5px .5px rgba(20,24,30,.5));-webkit-user-select:none;user-select:none;pointer-events:none}body:not([data-screen=title]) #logo{display:none}
 [data-screen=title] #head{top:calc(var(--t) + 64px);right:calc(20px - var(--out))}
 [data-screen=title] #name{font-size:2rem;line-height:1.206;letter-spacing:-.018em}
 [data-screen=title] #sub{font-size:1rem;margin-top:4px}
@@ -162,7 +162,7 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.25);background:
 @media(min-width:700px) and (min-height:560px){#dock{left:50%;right:auto;width:min(680px,100vw - 48px);transform:translateX(-50%);height:clamp(116px,17vh,190px)}#help[data-at=tray]{bottom:calc(var(--low) + clamp(116px,17vh,190px) + 11px)}#bays.strip{left:50%;right:auto;width:min(1052px,100vw);transform:translateX(-50%)}}
 /* вещи отдано всё окно, название лежит поверх неё: растворять под ним нужно только угол */
 @media(min-width:501px) and (min-height:501px){#app::before{inset:0 auto auto 0;width:min(70%,460px);height:240px;background:linear-gradient(90deg,rgba(var(--veil),.5) 45%,rgba(var(--veil),0));-webkit-mask:linear-gradient(#000 45%,#0000);mask:linear-gradient(#000 45%,#0000)}}
-@media(max-height:700px){#bays{--pic:52px}#bays img{height:52px}[data-screen=title] #head{top:calc(var(--t) + 58px)}#logo{height:22.5px;top:calc(var(--t) + 22.75px)}}
+@media(max-height:700px){#bays{--pic:52px}#bays img{height:52px}[data-screen=title] #head{top:calc(var(--t) + 58px)}#logo{height:26px;top:calc(var(--t) + 21px)}}
 @media(max-height:480px){[data-screen=title] #head{top:54px}#bays{max-width:280px;margin-left:auto;gap:4px}#bays{--pic:44px}#bays img{height:44px}[data-screen=title] #ui{max-width:none}#coins{right:auto;left:20px;top:auto;bottom:16px}#dock{height:84px}#help[data-at=tray]{bottom:calc(var(--low) + 95px)}#begin{max-width:280px;margin-left:auto}#sheet{max-width:384px;margin-left:auto}[data-screen=run] #ui{max-width:none}}
 /* Широкий экран (то же условие — aside() в ui.js): слева название и текст, посередине вещь во всю высоту, справа выбор — сетка вещей, лоток или шторка */
 @media(orientation:landscape) and (max-height:480px),(orientation:landscape) and (min-width:900px){
@@ -187,7 +187,7 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.25);background:
 /* телефон на боку: высоты мало — лоток встаёт столбиком справа, кнопки всегда внизу слева, «Ещё» — у самого края */
 @media(orientation:landscape) and (max-height:480px){
   :root{--tray:clamp(92px,13.5vw,124px)}
-  #logo#logo{top:calc(var(--t) + 16px)}#head#head{top:calc(var(--t) + 12px)}[data-screen=title] #head#head{top:calc(var(--t) + 50px)}
+  #logo#logo{top:calc(var(--t) + 14px)}#head#head{top:calc(var(--t) + 12px)}[data-screen=title] #head#head{top:calc(var(--t) + 50px)}
   #keys#keys{top:auto;right:auto;left:max(16px,var(--l));bottom:calc(var(--low) + 6px)}#more{order:-1}
   #menu#menu{top:auto;right:auto;left:max(16px,var(--l));bottom:calc(var(--low) + 6px);transform-origin:22px calc(100% - 22px)}
   #bays#bays.strip{top:auto;bottom:calc(var(--low) + 66px);max-height:calc(100% - var(--low) - 68px)}
