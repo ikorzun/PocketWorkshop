@@ -147,15 +147,16 @@ function lead(o, a, da, b, bu = UP, sag = 1) {
 
 /* ---------- сборка ---------- */
 const v = (az, el, r, x, y, z, h) => ({ az, el, r, t: at(x, y, z), ...(h && { h }) }), U = [0, 1, 0], DN = [0, -1, 0], ZP = [0, 0, 1], ZN = [0, 0, -1], XP = [1, 0, 0], XN = [-1, 0, 0], FRONT = v(-26, 16, 3, 0, 42, 0, 1), HEAD = v(-30, 24, 2.4, 0, 77, 0, 1), REAR = v(156, 12, 3, 0, 40, 0, 1);
+const BOTH = { c: at(-40, 38, -14), w: 12, d: 6, low: 5.6 }, WIRED = { c: at(14, 4, -14), w: 5.4, d: 4, low: 3.56 };      // тень лежит на полу под кактусом и розеткой; у одной бритвы — сразу под ней
 const inner = (o, x, y, z) => o.userData.in.position.set(x * K, y * K, z * K), both = k => k.reduce((a, b) => a + b, 0) / k.length;
 const pushed = (o, k) => o.userData.list.forEach((b, i) => { const s = i ? -1 : 1; b.position.x = s * (wide(TOP) + .6 - 1.7 * Math.sin(Math.min(1, k[i]) * PI)) * K; });
 const snapOn = (o, k) => { const [a, b] = k, g = o.userData.in, t = (b - a) * .055; g.rotation.z = t; g.position.set(Math.sin(t) * 88 * K, (2.6 * (1 - (a + b) / 2) + (1 - Math.cos(t)) * 88) * K, 0); };
 const plugIn = (o, k) => { const y = -9.5 * (1 - k[0]); o.userData.pl.position.y = y * K; lead(o, V(0, -26 + y, 0), V(0, -1, 0), V(BLOCK[0], BLOCK[1] + 45, BLOCK[2])); };
 const sleeve = (o, k) => { const q = o.userData.in, y = 5 * (1 - k), w = Math.sin(k * PI); q.scale.set(1 + .16 * w, 1 - .22 * w, 1 + .16 * w); q.position.y = (y + 76.1 * .22 * w) * K; };
 const LEVEL = {
-  overview: v(-16, 9, 6.8, -41, 38, -14, 1), title: v(-16, 9, 6.8, -41, 38, -14, 1), play: v(-8, 9, 5.5, CAN[0] + 7, CAN[1] + 90, CAN[2], 1.17), idle: 'The first customer is waiting', wonTitle: 'It shaves!', wonWait: 5.2, won: ['It hums!', 'He hears it too'], service: [],
+  overview: { ...v(-16, 9, 6.8, -41, 38, -14, 1), body: BOTH }, title: { ...v(-16, 9, 6.8, -41, 38, -14, 1), body: BOTH }, play: { ...v(-8, 9, 5.5, CAN[0] + 7, CAN[1] + 90, CAN[2], 1.17), body: BOTH }, idle: 'The first customer is waiting', wonTitle: 'It shaves!', wonWait: 5.2, won: ['It hums!', 'He hears it too'], service: [],
   trays: [['back', 'socket', 'stator'], ['arm', 'switch', 'volt'], ['front', 'slide', 'frame'], ['buttons', 'boot', 'spring'], ['carrier', 'blades'], ['foil', 'head'], ['cord', 'cactus']],
-  start: { touch: true, task: 'Slide the switch up', tip: 'Push it from 0 to I', view: v(-14, 9, 5.3, -33, 38, 0, 1), hub: at(0, KNOB[0], D0 + 3), axis: ZP, dial: at(0, KNOB[0], D0 + 3), r: 1.3 },
+  start: { touch: true, task: 'Slide the switch up', tip: 'Push it from 0 to I', view: { ...v(-14, 9, 5.3, -33, 38, 0, 1), body: BOTH }, hub: at(0, KNOB[0], D0 + 3), axis: ZP, dial: at(0, KNOB[0], D0 + 3), r: 1.3 },
   parts: {
     back: { name: 'Back half', task: 'Start with the back half', tip: 'Black, when every shaver was white', first: 'back half', snd: 'cshell', take: 'wood', heavy: true, needs: [], ins: [0, .4, 1.7], show: [.1, .5, 0], view: FRONT },
     socket: { name: 'Two-pin socket', task: 'Slide in the two-pin socket', tip: 'The spiral cord will plug in here', first: 'socket', snd: 'rail', take: 'wood', needs: ['back'], ins: [0, 0, 1.7], show: [.5, .5, 0], view: v(-28, -4, 2.3, 0, 22, 0, 1) },
@@ -173,8 +174,8 @@ const LEVEL = {
     blades: { name: '36 steel blades', task: 'Drop in all 36 blades', tip: 'Each one is a small steel arch', first: 'blades', snd: 'xblades', take: 'thin', needs: ['carrier'], ins: [0, 1.6, 0], rail: 1.6, slow: 1, show: [.3, .6, 0], view: HEAD, each: o => o.userData.list.map((b, i) => ({ o: b, d: U, len: 1 + i * .03 })), detents: { at: [.35, .55, .75], snd: 'wtick' } },
     foil: { name: 'Foil', task: 'Lay the foil over the blades', tip: 'Never touch the foil with a nail', first: 'foil', snd: 'xfoil', take: 'thin', needs: ['blades'], ins: [0, 1.6, 0], rail: 1.6, slow: 1, show: [.9, .3, 0], view: v(-30, 30, 2.4, 0, 79, 0, 1), fit: o => bend(o, [.12, .12]), fitted: o => bend(o, [1, 1]), press: { points: [{ p: at(0, 96, 9), d: ZP }, { p: at(0, 96, -9), d: ZN, view: v(150, 30, 2.4, 0, 79, 0, 1) }], task: 'Bend both edges down, gently', tip: 'It is thinner than a whisker', time: .9, snd: 'xfoil', move: (o, k) => bend(o, k.map(x => mix(.12, 1, ease(x)))) } },
     head: { name: 'Head frame', task: 'Lower on the head frame', tip: 'It holds the foil in a perfect arch', first: 'head frame', snd: 'thin', take: 'steel', needs: ['foil'], ins: [0, 1.7, 0], show: [.4, .4, 0], view: HEAD, fit: o => snapOn(o, [0, 0]), fitted: o => snapOn(o, [1, 1]), press: { points: [{ p: at(27, 97, 0), d: U }, { p: at(-27, 97, 0), d: U }], task: 'Snap it on, one side at a time', time: .3, snd: 'xsnap', move: snapOn } },
-    cord: { name: 'Spiral cord', task: 'Bring in the spiral cord', tip: 'It stretches, it never tangles', first: 'spiral cord', snd: 'zcotton', take: 'grub', needs: ['front'], ins: [0, -1.5, 0], show: [.3, .4, 0], view: v(-22, 0, 4.4, 14, 4, -14, 1), fit: o => plugIn(o, [0]), fitted: o => plugIn(o, [1]), press: { points: [{ p: at(0, -14, 5), d: DN }], task: 'Push the plug in', time: .7, snd: 'tcord', move: plugIn, view: v(-24, -12, 2.6, 0, 6, 0, 1) } },
-    cactus: { name: 'Old man cactus', task: 'Bring in the first customer', tip: 'An old man cactus, that is its name', first: 'customer', snd: 'glasstick', take: 'glass', heavy: true, needs: ['head', 'cord', 'slide'], ins: [-1.4, 1.6, 1.4], show: [.12, .3, 0], view: v(-16, 9, 6.6, -40, 38, -14, 1) },
+    cord: { name: 'Spiral cord', task: 'Bring in the spiral cord', tip: 'It stretches, it never tangles', first: 'spiral cord', snd: 'zcotton', take: 'grub', needs: ['front'], ins: [0, -1.5, 0], show: [.3, .4, 0], view: { ...v(-22, 0, 4.4, 14, 4, -14, 1), body: WIRED }, fit: o => plugIn(o, [0]), fitted: o => plugIn(o, [1]), press: { points: [{ p: at(0, -14, 5), d: DN }], task: 'Push the plug in', time: .7, snd: 'tcord', move: plugIn, view: { ...v(-24, -12, 2.6, 0, 6, 0, 1), body: WIRED } } },
+    cactus: { name: 'Old man cactus', task: 'Bring in the first customer', tip: 'An old man cactus, that is its name', first: 'customer', snd: 'glasstick', take: 'glass', heavy: true, needs: ['head', 'cord', 'slide'], ins: [-1.4, 1.6, 1.4], show: [.12, .3, 0], view: { ...v(-16, 9, 6.6, -40, 38, -14, 1), body: BOTH } },
   },
 };
 LEVEL.order = LEVEL.trays.flat();
@@ -189,9 +190,9 @@ class Sim {
   }
   reset() {
     Object.assign(this, { th: 0, w: 0, flash: 0, ready: false, running: false, demo: false, first: false, on: 0, auto: 0, swing: 0, volt: 0, phase: 0, clock: 0, hum: 0, busy: 0, lift: 0, held: 0, grab: null, tour: null, want: null, now: null, idle: 0, msg: null, done: false, joy: 0, bloom: 0, fear: 0, blink: 2, shut: 0, growing: null, style: -1, score: 0, best: {}, trims: 0, turned: false, seen: 0, side0: 1, used: false, ring: 0, twang: 0 });
-    this.c.sweep(); this.c.fall = []; this.c.style(-1); this.c.fill(1); Object.assign(this.c.u.grow, { value: 0 }); this.c.u.dyeK.value = 0; this.b.loop('xhum', 0); this.b.loop('xcut', 0);
+    this.c.sweep(); this.c.fall = []; this.c.style(-1); this.c.fill(1); Object.assign(this.c.u.grow, { value: 0 }); this.c.u.dyeK.value = 0; this.b.loop('xhum', 0); this.b.loop('xcut', 0); this.land = false; if (this.moved) { this.rest(); this.moved = true; }
   }
-  stop() { this.running = this.demo = false; this.tour = null; this.b.loop('xhum', 0); this.b.loop('xcut', 0); }
+  stop() { this.running = this.demo = false; this.tour = null; this.land = this.lift > 0; this.b.loop('xhum', 0); this.b.loop('xcut', 0); }
   run() { this.running = this.demo = true; this.on = this.lift = 1; this.wait = 1.7; }
   enter() { if (this.demo) { this.c.fill(1); this.c.style(-1); this.c.u.dyeK.value = 0; this.c.u.grow.value = 0; this.c.fall = []; this.growing = null; this.style = -1; this.done = false; this.joy = this.bloom = 0; } this.running = true; this.on = this.lift = 1; this.demo = this.first = false; this.tour = this.want = this.grab = null; this.msg = null; this.idle = 0; }
   say(t, left = 4) { this.msg = { t, left }; }
@@ -277,12 +278,16 @@ class Sim {
     // лицо
     const F = this.f, near = this.want && this.at ? this.at.p : null, gaze = near ? [Math.atan2(near[0], near[2]) * 40, near[1]] : null, joy = this.joy > .5; F.eyes.forEach((g, i) => { const e = i ? 1 : -1, x = g.children[0]; x.visible = !joy; const dx = gaze ? clamp((gaze[0] - e * EYE[0]) * .05, -1.5, 1.5) : 0, dy = gaze ? clamp((gaze[1] - EYE[1]) * .04, -1.3, 1.3) : 0, k = 1 - Math.exp(-(dt || 0) * 12); x.position.x += (dx * K - x.position.x) * k; x.position.y += (dy * K - x.position.y) * k; const s = 1 + this.fear * .14; x.scale.set(s, s * (1 - .88 * this.shut), s); F.joys[i].children[0].visible = joy; }); F.mouth.children[0].scale.set(1 + this.joy * .25, mix(.38, 1.35, this.joy) - this.fear * .3, 1);
     F.flower.visible = this.bloom > .02; F.flower.scale.setScalar(Math.max(.01, this.bloom * (1 + .25 * Math.sin(this.bloom * PI)))); const Q = this.c.u;
-    if (!this.lift) { if (this.moved) { this.moved = false; this.pos.set(0, 0, 0); this.q.identity(); for (const id of TOOL) if (live(id)) { o[id].obj.position.set(0, 0, 0); o[id].obj.quaternion.identity(); o[id].obj.scale.setScalar(1); } if (live('cactus')) o.cactus.obj.position.set(...HOME.cactus); o.cord.obj.userData.bl.scale.setScalar(1); o.cord.obj.userData.bl.quaternion.identity(); if (live('cord')) plugIn(o.cord.obj, [1]); o.cord.obj.userData.bl.position.set(...at(...BLOCK)); } Q.near.value = 0; if (this.first || this.running) this.lift = .001; return; }
-    this.lift = Math.min(1, this.lift + (dt || 0) * .8); this.hold(root, dt, buzz, live); this.moved = true;
+    if (this.running) this.land = false; if (this.land) { this.lift = Math.max(0, this.lift - (dt || 0) * 2.7); if (!this.lift) { this.land = false; this.ring = 0; } }      // остановили — летит на место, оттуда и разбирается
+    if (!this.lift) { if (this.moved) this.rest(); Q.near.value = 0; if (this.first || this.running) this.lift = .001; return; }
+    if (!this.land) this.lift = Math.min(1, this.lift + (dt || 0) * .8); this.hold(root, dt, buzz, live); this.moved = true;
+  }
+  rest() {
+    const o = this.p, live = id => o[id].placed && !o[id].loose; this.moved = false; this.pos.set(0, 0, 0); this.q.identity(); for (const id of TOOL) if (live(id)) { o[id].obj.position.set(0, 0, 0); o[id].obj.quaternion.identity(); o[id].obj.scale.setScalar(1); } if (live('cactus')) o.cactus.obj.position.set(...HOME.cactus); o.cord.obj.userData.bl.scale.setScalar(1); o.cord.obj.userData.bl.quaternion.identity(); if (live('cord')) plugIn(o.cord.obj, [1]); o.cord.obj.userData.bl.position.set(...at(...BLOCK));
   }
   // бритва висит перед зрителем: свободная — справа от горшка, в работе — сеткой к коже. Крутится только кактус
   hold(root, dt, buzz, live) {
-    const W = this.view, o = this.p, can = this.can.set(...CAN); this.ring = clamp(this.ring + (this.demo ? 2.4 : -1.2) * (dt || 0), 0, 1); if (root) { const m = root.matrixWorld.elements, E = V(m[2], 0, m[10]), Uy = V(m[1], 0, m[9]); if (E.lengthSq() < .05) E.copy(Uy).multiplyScalar(-Math.sign(m[6])); if (E.lengthSq() > 1e-4) { W.Eh.copy(E).normalize(); W.Rh.crossVectors(UP, W.Eh); }
+    const W = this.view, o = this.p, can = this.can.set(...CAN); this.ring = clamp(this.ring + (this.demo ? 2.4 : this.land ? -2.7 : -1.2) * (dt || 0), 0, 1); if (root) { const m = root.matrixWorld.elements, E = V(m[2], 0, m[10]), Uy = V(m[1], 0, m[9]); if (E.lengthSq() < .05) E.copy(Uy).multiplyScalar(-Math.sign(m[6])); if (E.lengthSq() > 1e-4) { W.Eh.copy(E).normalize(); W.Rh.crossVectors(UP, W.Eh); }
       // витрина крутится вокруг середины полки, а он должен вертеться на месте: держим горшок слева, бритву справа
       if (this.ring > 0) { const s = m[6], c = Math.hypot(m[2], m[10]); can.lerp(V(0, 0, 0).addScaledVector(W.Rh, -m[12] / K - 46.5).addScaledVector(W.Eh, (s * m[13] - c * m[14]) / K - 30).setY(CAN[1]), ease(this.ring)); } }
     if (live('cactus')) o.cactus.obj.position.copy(can).multiplyScalar(K); const { Eh, Rh } = W, basis = (x, y, z) => new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, z)), t = this.clock;
@@ -301,7 +306,7 @@ class Sim {
 }
 
 export const shaver = {
-  id: 'shaver', short: 'Shaver', still: true, words: { apart: 'The shaver will come apart into pieces.', go: 'Start Shaving', take: 'wood', heavy: 'wood' }, name: plain ? 'Foil Shaver' : 'Braun Shaver', about: 'A foil thinner than a hair', price: 0, rate: 0, looks, level: LEVEL, make: (id, M) => MAKE[id](M), home: HOME, Sim, xray: ['bodyS', 'innerS', 'steelS'], body: { c: at(-40, 38, -14), w: 12, d: 6, low: -52 * K },
+  id: 'shaver', short: 'Shaver', still: true, words: { apart: 'The shaver will come apart into pieces.', go: 'Start Shaving', take: 'wood', heavy: 'wood' }, name: plain ? 'Foil Shaver' : 'Braun Shaver', about: 'A foil thinner than a hair', price: 0, rate: 0, looks, level: LEVEL, make: (id, M) => MAKE[id](M), home: HOME, Sim, xray: ['bodyS', 'innerS', 'steelS'], body: { c: at(0, 45, 0), w: 3.8, d: 2.4, low: 3 },
   sounds: 'cshell wood rail xcoil iron tight screw creak zopen zclose steel wtick sclick cdoor coin thin nswitch grub pulley ring xblades xfoil xsnap zcotton tcord glasstick glass bell wrong mtine xhum xcut xswitch xgrow'.split(' '), note: plain ? 'The armature trembles a hundred times a second' : 'Museums in Paris and Munich keep one like this',
   controls: [{ label: 'Grow back', act: s => s.grow() }, { label: 'Style', act: s => s.restyle() }, { label: 'See inside' }],
 };

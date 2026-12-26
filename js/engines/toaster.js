@@ -294,7 +294,7 @@ class Sim {
 const SHOW = 274;
 
 export const toaster = {
-  id: 'toaster', short: 'Toaster', still: true, words: { apart: 'The toaster will come apart into pieces.', go: 'Make Toast', take: 'thin', heavy: 'thin' }, name: 'Chrome Toaster', about: 'Two slices and a loud pop', price: 0, rate: 0, looks, level: LEVEL, make: (id, M) => MAKE[id](M), home: HOME, Sim, xray: ['chromeT', 'innerT'], body: { c: at(0, 96, -10), w: 8.4, d: 5, low: 0 },
+  id: 'toaster', short: 'Toaster', still: true, words: { apart: 'The toaster will come apart into pieces.', go: 'Make Toast', take: 'thin', heavy: 'thin' }, name: 'Chrome Toaster', about: 'Two slices and a loud pop', price: 0, rate: 0, looks, level: LEVEL, make: (id, M) => MAKE[id](M), home: HOME, Sim, xray: ['chromeT', 'innerT'], body: { c: at(0, 96, -10), w: 8.4, d: 5, low: 3.5 },
   sounds: 'cshell rail thin steel cdoor glasstick glass wtick ring zopen zclose tap wtight wscrew tight twist ckey wood pulley zcotton wrong bell cbeep tlever tlatch tpop theat tbread tcrunch tshell tspring tcord'.split(' '), note: 'Pop-up was invented because the cafeteria kept burning the toast',
   controls: [{ label: 'Browning', min: 1, max: 7, step: 1, value: 3, set: (s, x) => { s.dial = x; } }, { label: 'Pop', act: s => s.latched ? s.pop(true) : s.press(), get: s => s.latched ? 'Pop' : 'Toast' }, { label: 'Next', act: s => s.next() }, { label: 'See inside' }],
 };

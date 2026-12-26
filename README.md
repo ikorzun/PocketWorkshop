@@ -72,6 +72,7 @@ tools/run.sh node tools/tests/side.mjs /tmp/side 844 390      # phone on its sid
 tools/run.sh node tools/tests/help.mjs                         # press and hold, the wand button, keyboard
 tools/run.sh node tools/tests/own.mjs /tmp/own lighter 402 763  # turn the machine by hand before every step: the camera keeps your side
 tools/run.sh node tools/tests/still.mjs /tmp/still.png          # a pause or a picked-up part never turns it back, a double tap does
+tools/run.sh node tools/tests/ground.mjs                       # the shadow lies under every machine, the shaver comes apart from its own place
 tools/run.sh node tools/tests/outline.mjs                      # the place of the next part is lit, the finger shows the move
 tools/run.sh node tools/tests/auto.mjs /tmp/auto hold v8 393 852   # build by pressing and holding only (or help: by the wand only)
 node tools/edge/make.mjs                                          # rebuild the Safari top edge test (open /tools/edge/ on an iPhone)
