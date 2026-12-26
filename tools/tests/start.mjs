@@ -1,0 +1,10 @@
+// node tools/tests/start.mjs [папка снимков] — экран загрузки: пока скрипты не пришли, меню закрыто; все модули стоят в списке ранней загрузки
+import fs from 'fs'; import path from 'path'; import { createRequire } from 'module'; const { chromium } = createRequire(import.meta.url)('playwright');
+const R = path.join(import.meta.dirname, '../..'), PORT = process.env.PORT || 8140, dir = process.argv[2], bad = [], seen = new Set();
+const go = f => { if (seen.has(f)) return; seen.add(f); for (const m of fs.readFileSync(path.join(R, f), 'utf8').matchAll(/(?:^|\n|;)\s*(?:import|export)\s[^'"\n]*?from\s*['"]([^'"]+)['"]|(?:^|\n|;)\s*import\s*['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/g)) { const s = m[1] || m[2] || m[3]; if (s.startsWith('.')) go(path.posix.join(path.posix.dirname(f), s)); } };
+go('js/all-main.js'); const pre = new Set([...fs.readFileSync(path.join(R, 'index.html'), 'utf8').matchAll(/modulepreload" href="([^"]+)"/g)].map(m => m[1]));
+const miss = [...seen].filter(f => !pre.has(f)), extra = [...pre].filter(f => !seen.has(f)); if (miss.length) bad.push('нет в ранней загрузке: ' + miss.join(' ')); if (extra.length) bad.push('лишнее в ранней загрузке: ' + extra.join(' '));
+const b = await chromium.launch(); for (const [n, w, h] of [['phone', 393, 852], ['side', 852, 393], ['desk', 1280, 800]]) {
+  const p = await b.newPage({ viewport: { width: w, height: h } }); await p.route('**/js/all-main.js', () => new Promise(() => {})); p.goto(`http://localhost:${PORT}/`).catch(() => {}); await p.waitForSelector('#menu', { state: 'attached' }); await p.waitForTimeout(700);
+  const see = await p.evaluate(() => [...document.querySelectorAll('#menu,#menu button,#sheet,#begin,#help,#bays,#coins,#ask')].filter(e => e.checkVisibility({ opacityProperty: true })).map(e => e.id)); if (see.length) bad.push(`${n}: до запуска видно ${see.join(' ')}`); if (dir) await p.screenshot({ path: `${dir}/start-${n}.png` }); await p.close(); }
+await b.close(); console.log(bad.length ? bad.join('\n') : `экран загрузки чистый, модулей ${seen.size}`); process.exit(bad.length ? 1 : 0);

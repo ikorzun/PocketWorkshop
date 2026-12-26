@@ -73,6 +73,7 @@ Then open http://localhost:8123.
 tools/run.sh node tools/play.mjs /tmp/v8 v8 393 852 none      # build a machine by touch, start to finish
 MOUSE=1 tools/run.sh node tools/play.mjs /tmp/v8 v8 1440 780 none   # the same with a mouse in a desktop window
 tools/run.sh node tools/resume.mjs /tmp v8                     # continue after closing the game
+tools/run.sh node tools/tests/start.mjs                       # the loading screen: the menu stays shut, every module is on the early-load list
 tools/run.sh node tools/tests/chain.mjs /tmp/chain 402 654    # which machines are open and when the next one opens
 tools/run.sh node tools/tests/enig.mjs /tmp/enig 393 852       # check that Enigma really encrypts
 tools/run.sh node tools/tests/side.mjs /tmp/side 844 390      # phone on its side: text, machine and choice never overlap

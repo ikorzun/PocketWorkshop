@@ -55,6 +55,57 @@
 <link rel="modulepreload" href="js/engines/curta-math.js">
 <link rel="modulepreload" href="js/engines/eclipse.js">
 <link rel="modulepreload" href="js/engines/tunes.js">
+<link rel="modulepreload" href="js/all-main.js">
+<link rel="modulepreload" href="js/engines/tally.js">
+<link rel="modulepreload" href="js/engines/tally-meadow.js">
+<link rel="modulepreload" href="js/engines/harmonica.js">
+<link rel="modulepreload" href="js/engines/harp-songs.js">
+<link rel="modulepreload" href="js/engines/tama.js">
+<link rel="modulepreload" href="js/engines/toy-shell.js">
+<link rel="modulepreload" href="js/engines/pet.js">
+<link rel="modulepreload" href="js/engines/ratchet.js">
+<link rel="modulepreload" href="js/engines/ratchet-teeth.js">
+<link rel="modulepreload" href="js/engines/ratchet-pit.js">
+<link rel="modulepreload" href="js/engines/pullcar-body.js">
+<link rel="modulepreload" href="js/engines/clay.js">
+<link rel="modulepreload" href="js/engines/shaver.js">
+<link rel="modulepreload" href="js/engines/shaver-looks.js">
+<link rel="modulepreload" href="js/engines/pullcar.js">
+<link rel="modulepreload" href="js/engines/pullcar-track.js">
+<link rel="modulepreload" href="js/engines/sharpener.js">
+<link rel="modulepreload" href="js/engines/sharpener-stuff.js">
+<link rel="modulepreload" href="js/engines/toaster.js">
+<link rel="modulepreload" href="js/engines/toaster-looks.js">
+<link rel="modulepreload" href="js/engines/microscope.js">
+<link rel="modulepreload" href="js/engines/microscope-view.js">
+<link rel="modulepreload" href="js/engines/hand.js">
+<link rel="modulepreload" href="js/engines/hand-parts.js">
+<link rel="modulepreload" href="js/engines/hand-toys.js">
+<link rel="modulepreload" href="js/engines/egg.js">
+<link rel="modulepreload" href="js/engines/egg-shell.js">
+<link rel="modulepreload" href="js/engines/egg-works.js">
+<link rel="modulepreload" href="js/engines/egg-bird.js">
+<link rel="modulepreload" href="js/engines/birdsongs.js">
+<link rel="modulepreload" href="js/engines/gameboy.js">
+<link rel="modulepreload" href="js/engines/parts-game.js">
+<link rel="modulepreload" href="js/engines/carb.js">
+<link rel="modulepreload" href="js/engines/carb-flow.js">
+<link rel="modulepreload" href="js/engines/reel.js">
+<link rel="modulepreload" href="js/engines/reel-parts.js">
+<link rel="modulepreload" href="js/engines/reel-lake.js">
+<link rel="modulepreload" href="js/engines/reel-catch.js">
+<link rel="modulepreload" href="js/engines/phone.js">
+<link rel="modulepreload" href="js/engines/phone-dial.js">
+<link rel="modulepreload" href="js/engines/phone-body.js">
+<link rel="modulepreload" href="js/engines/phone-book.js">
+<link rel="modulepreload" href="js/engines/mpc.js">
+<link rel="modulepreload" href="js/engines/mpc-beats.js">
+<link rel="modulepreload" href="js/engines/mpc-lcd.js">
+<link rel="modulepreload" href="js/engines/diff.js">
+<link rel="modulepreload" href="js/engines/diff-looks.js">
+<link rel="modulepreload" href="js/engines/diff-parts.js">
+<link rel="modulepreload" href="js/engines/diff-gears.js">
+<link rel="modulepreload" href="js/pits.js">
 <link rel="preload" as="image" href="img/matcaps.webp">
 <link rel="preload" as="image" href="img/matcaps-watch.webp">
 </head>
@@ -88,9 +139,9 @@
     <div id="keys">
       <button id="sound" class="ui glass" type="button"><svg><use href="#i-sound"/></svg></button>
       <button id="tone" class="ui glass" type="button"><svg><use href="#i-moon"/></svg></button>
-      <button id="more" class="ui glass" type="button" aria-label="More" aria-haspopup="true" aria-controls="menu"><svg><use href="#i-more"/></svg></button>
+      <button id="more" class="ui glass" type="button" aria-label="More" aria-haspopup="true" aria-expanded="false" aria-controls="menu"><svg><use href="#i-more"/></svg></button>
     </div>
-    <div id="menu" class="ui glass">
+    <div id="menu" class="ui glass" data-open="false" inert>
       <button id="hint" type="button"><svg><use href="#i-bulb"/></svg>Hint</button>
       <button id="soundRow" type="button"><svg><use href="#i-sound"/></svg><span></span></button>
       <button id="toneRow" type="button"><svg><use href="#i-moon"/></svg><span></span></button>
