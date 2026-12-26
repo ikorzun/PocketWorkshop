@@ -630,7 +630,7 @@ function toRun(r) {
   $('score').textContent = r ? `${clock(r.time)}, mistakes:\u00a0${r.err}, hints:\u00a0${r.hint}` : best.time ? `${W.done} ${clock(best.time)}` : '';
   const rows = E.controls.flatMap((c, i) => { const l = document.createElement('label'), n = document.createElement('input'); l.textContent = c.label; l.htmlFor = n.id = 'ctl' + i;
     if (c.act) { const b = document.createElement('button'); b.type = 'button'; b.className = 'act'; b.textContent = c.label; b.addEventListener('click', () => { buzz(8); c.act(sim); }); if (c.get) b.sync = () => { const t = c.get(sim); if (b.textContent !== t) b.textContent = t; }; return [b]; }
-    if (c.set) { Object.assign(n, { type: 'range', min: c.min, max: c.max, step: c.step, value: c.value }); n.addEventListener('input', () => { c.set(sim, +n.value); fill(n); }); c.set(sim, c.value); fill(n); return [l, n]; }
+    if (c.set) { Object.assign(n, { type: 'range', min: c.min, max: c.max, step: c.step, value: c.value }); n.addEventListener('input', () => { c.set(sim, +n.value); fill(n); }); c.set(sim, c.value); fill(n); if (c.get) l.sync = () => { const x = `${c.get(sim)}`; if (n.value !== x) { n.value = x; fill(n); } }; return [l, n]; }
     l.className = 'act'; n.type = 'checkbox'; n.setAttribute('switch', ''); n.setAttribute('role', 'switch'); n.addEventListener('change', () => { if (c.flip) c.flip(sim, n.checked); else S.xrayGoal = n.checked ? 1 : 0; }); if (c.get) l.sync = () => { const v = !!c.get(sim); if (n.checked !== v) n.checked = v; }; l.append(n); return [l]; }), acts = rows.filter(e => e.className === 'act'), bar = document.createElement('div'); bar.className = 'line acts'; bar.append(...acts);
   $('controls').replaceChildren(...rows.filter(e => !acts.includes(e)), ...(acts.length ? [bar] : []));      // ползунки строками, действия и переключатели — одним рядом над главной кнопкой
   $('earn').textContent = purse.rate && E.rate ? `Earns ${plural(E.rate, 'coin', 'coins')} per minute, even when the game is closed` : E.note || ''; $('earn').hidden = !$('earn').textContent; tall = 0;
@@ -718,13 +718,14 @@ async function autoPlace(id) {   // без жестов: VoiceOver и клави
 
 /* ---------- палец ---------- */
 const reach = () => Math.max(S.holds.reach || 58, Math.min(stage.w, stage.h) * .07);
-const root = $('app'), ptr = new Map(); S.mouse = matchMedia('(hover:hover) and (pointer:fine)').matches; let gap = 0, lastTap = { t: 0, x: 0, y: 0 };
+const root = $('app'), ptr = new Map(), many = new Map(); S.mouse = matchMedia('(hover:hover) and (pointer:fine)').matches; let gap = 0, lastTap = { t: 0, x: 0, y: 0 };
 const cellAt = (x, y) => S.show > .8 && S.mode === 'build' && (dock.col ? x > dock.x - 14 && y > dock.y && y < dock.y + dock.h : y > dock.y - 14 && x > dock.x && x < dock.x + dock.w) ? S.cells[Math.floor((dock.col ? (y - dock.y) / dock.h : (x - dock.x) / dock.w) * S.cells.length)] : null;
 const near = (x, y, hub, r) => { const q = stage.px(local(hub)); return Math.hypot(q.x - x, q.y - y) < Math.max(78, r * stage.ppu); };
 root.addEventListener('pointerdown', e => {
   if (e.target.closest('.ui')) return; initAudio(); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.timeStamp }); try { root.setPointerCapture(e.pointerId); } catch {}
   const x = e.clientX, y = e.clientY; S.mouse = e.pointerType === 'mouse';
   if (S.drag) return;                                                        // второй палец крутит двигатель, пока первый держит деталь
+  if (S.mode === 'run' && (many.size || S.act === 'play' && S.play?.many)) { const g = sim.touch?.(x, y, palm); if (g) many.set(e.pointerId, g); return; }      // инструмент: каждый палец играет сам по себе, аккордом
   if (ptr.size === 2 && S.act === 'play' && S.play?.tap) { S.play.up(false); S.play = null; for (const k of ptr.keys()) if (k !== e.pointerId) ptr.delete(k); }      // печать двумя пальцами: вторая клавиша — это клавиша, а не щипок
   if (ptr.size === 2) { const [a, b] = [...ptr.values()]; gap = Math.hypot(a.x - b.x, a.y - b.y); if (S.act === 'hold') holdStop(); S.play?.up(true); S.play = S.spin = S.press = null; S.act = 'pinch'; return; } if (ptr.size > 1) return;
   Object.assign(S, { act: 'orbit', id: e.pointerId, x0: x, y0: y, t0: e.timeStamp, moved: false, flat: false, still: { t: stage.clock, x, y } }); stage.halt();
@@ -740,7 +741,7 @@ root.addEventListener('pointerdown', e => {
 });
 root.addEventListener('pointermove', e => {
   const p = ptr.get(e.pointerId); if (e.pointerType === 'mouse') root.style.cursor = S.drag || S.press ? 'grabbing' : p || e.target.closest('.ui') ? '' : cellAt(e.clientX, e.clientY) ? 'grab' : S.mode === 'holds' && S.holds && closest(group(), e.clientX, e.clientY, reach()) ? 'pointer' : '';
-  if (!p) return; const x = e.clientX, y = e.clientY, dx = x - p.x, dy = y - p.y, dt = clamp((e.timeStamp - p.t) / 1000, .004, .05); Object.assign(p, { x, y, t: e.timeStamp });
+  if (!p) return; const x = e.clientX, y = e.clientY, dx = x - p.x, dy = y - p.y, dt = clamp((e.timeStamp - p.t) / 1000, .004, .05); Object.assign(p, { x, y, t: e.timeStamp }); if (many.has(e.pointerId)) return many.get(e.pointerId).move(x, y, true);
   if (S.act === 'pinch') { if (ptr.size < 2) return; const [a, b] = [...ptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y); stage.zoomBy(gap / Math.max(1, d)); gap = d; stage.orbit(dx / 2, dy / 2, dt); return; }
   if (e.pointerId !== S.id) { if (S.drag) stage.orbit(dx, dy, dt); return; }
   const far = Math.hypot(x - S.x0, y - S.y0); S.moved ||= far > 8; if (Math.hypot(x - S.still.x, y - S.still.y) > 6) S.still = { t: stage.clock, x, y };
@@ -757,7 +758,7 @@ root.addEventListener('pointermove', e => {
   else if (S.act === 'play') S.play?.move(x, y, S.moved);
 });
 function up(e) {
-  if (!ptr.delete(e.pointerId)) return; initAudio(); stage.letGo(); if (S.act === 'pinch') { if (!ptr.size) S.act = null; return; } if (e.pointerId !== S.id) return;
+  if (!ptr.delete(e.pointerId)) return; initAudio(); if (many.has(e.pointerId)) { const g = many.get(e.pointerId); many.delete(e.pointerId); return g.up(false); } stage.letGo(); if (S.act === 'pinch') { if (!ptr.size) S.act = null; return; } if (e.pointerId !== S.id) return;
   const cell = S.press?.cell; S.press = null; if (S.drag && !S.drag.auto) { dragUpdate(1 / 60); drop(); } if (S.act === 'hold') holdStop(); if (S.play) { S.play.up(S.moved || e.type !== 'pointerup'); S.play = null; }
   if (cell && e.type === 'pointerup') { cell.hop = 1; const p = P[cell.id]; play(p.def.take || (p.def.heavy ? W.heavy : W.take), .4); note(p.def.name); if (ready(cell.id)) { aim(p.def.view, p, p, true); pulse(p); } }
   else if (S.act === 'orbit' && !S.moved) { if (e.timeStamp - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40) { look(S.view, false, S.focus); lastTap.t = 0; } else lastTap = { t: e.timeStamp, x: e.clientX, y: e.clientY }; }

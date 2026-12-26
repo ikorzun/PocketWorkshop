@@ -1,12 +1,15 @@
 # Sparescrew
 
-Build twenty-one real machines on your phone with one finger, then use them.
+Build thirty-one real machines on your phone with one finger, then use them.
 
 **Play: https://ikorzun.github.io/PocketWorkshop/**
 
 | Machine | Parts | When it's built |
 | --- | --- | --- |
 | Petrol lighter | 15 | Flick the lid, strike the wheel, blow it out |
+| Harmonica | 16 | Play it with several fingers, or let a song wait for you |
+| Pocket pet | 15 | Hatch it, feed it, play with it |
+| Foil shaver | 18 | Give a very hairy cactus a shave |
 | Nixie clock | 18 | Shows the real time in glowing digits |
 | Enigma | 18 | Type a message, it encrypts and decrypts it |
 | Digital watch | 19 | Time, alarm, stopwatch and light, all four buttons work |
@@ -14,15 +17,22 @@ Build twenty-one real machines on your phone with one finger, then use them.
 | Mechanical keyboard | 18 | 43 keys, each one types and clicks |
 | Gasoline engine | 19 | One cylinder, two flywheels |
 | Candle engine | 22 | Runs on the heat of a candle |
+| Chrome toaster | 19 | Two slices, seven shades, and it pops |
 | Game controller | 20 | Two sticks, two motors and an old secret code |
 | Singing fish | 20 | Press the red button, it turns its head and sings |
 | Rifle scope | 20 | Zero it on a paper target, then ring the steel plate |
 | Safe | 25 | Three-wheel combination lock with a secret code |
 | Instant camera | 21 | Takes photos of your other machines |
+| Brass microscope | 23 | Focus on what lives in a drop of water |
 | Walking bird | 22 | Wind the spring, it walks on two legs |
+| Bionic hand | 23 | It waves, counts, and holds an egg without breaking it |
 | Antikythera mechanism | 26 | Turn the crank, it predicts eclipses |
+| Jeweled egg | 25 | Wind it up, a bird comes out and sings |
 | Music box | 25 | Three tunes on one cylinder |
+| Handheld console | 22 | Comes with a cartridge you can play |
+| Twin carburetor | 25 | Start a cold engine and tune it by ear |
 | Rotary engine | 24 | A Wankel with a window, watch the four strokes |
+| Sampler | 23 | Sixteen pads, record your own beat |
 | Radial engine | 40 | Five cylinders |
 | Dive watch | 40 | Caliber 3135, automatic |
 | Curta | 43 | A pocket calculator from 1948, it adds and subtracts |
@@ -81,4 +91,4 @@ tools/run.sh node tools/audit/holes.mjs lighter               # pins and screws 
 - Lock and music box: patents US 4905490 and US 461633.
 - Sounds and songs were made with ElevenLabs.
 
-An unofficial fan project. Rolex, Curta and Casio are trademarks of their owners, who are not affiliated with it.
+An unofficial fan project. Rolex, Curta, Casio, Tamagotchi, Braun, Game Boy, Akai, MPC, Lada and Fabergé are trademarks of their owners, who are not affiliated with it.

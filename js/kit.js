@@ -136,6 +136,10 @@ SCREW.peg = M => new Build().add(lathe([[0, .15], [.1, .14], [.135, .08], [.12, 
 SCREW.wing = M => new Build().add(lathe([[0, .34], [.13, .34], [.2, .12], [.24, 0], [0, 0]].reverse(), 'y', 28), 'polish').add(ext(poly([[.1, .06], [.5, .3], [.62, .52], [.5, .62], [.32, .5], [.1, .3]]), .07, .02), 'polish').add(ext(poly([[-.1, .06], [-.1, .3], [-.32, .5], [-.5, .62], [-.62, .52], [-.5, .3]]), .07, .02), 'polish');
 // болт с широкой шайбой
 SCREW.wide = M => new Build().add(lathe([[0, .06], [.42, .06], [.44, .04], [.44, 0], [0, 0]].reverse(), 'y', 36), 'zinc').add(lathe([[0, .28], [.15, .28], [.2, .24], [.2, .06], [0, .06]].reverse(), 'y', 28), 'oxide').add(cyl(.12, .12, .55, 'y', 16), 'spring', [0, -.27, 0]).add(cyl(.09, .09, .012, 'y', 6), 'dark', [0, .28, 0]);
+// винт с тремя крылышками: такие ставили, чтобы дети не лезли внутрь
+SCREW.tri = M => { const b = new Build().add(lathe([[0, .1], [.18, .1], [.2, .08], [.2, 0], [0, 0]].reverse(), 'y', 28), 'ground').add(cyl(.085, .085, .4, 'y', 16), 'ground', [0, -.2, 0]).add(cyl(.035, .035, .012, 'y', 12), 'dark', [0, .101, 0]); for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3; b.add(brick(.14, .012, .05), 'dark', [Math.cos(a) * .08, .101, -Math.sin(a) * .08], [0, a, 0]); } return b; };
+// мелкий винт с крестом: ими держат платы
+SCREW.cross = M => new Build().add(lathe([[0, .13], [.07, .125], [.14, .1], [.19, .055], [.2, 0], [0, 0]].reverse(), 'y', 28), 'ground').add(cyl(.085, .085, .4, 'y', 16), 'ground', [0, -.2, 0]).add(brick(.2, .03, .05), 'dark', [0, .12, 0]).add(brick(.05, .03, .2), 'dark', [0, .12, 0]);
 export const bolt = (M, look = 'hex', len) => { const b = SCREW[look](M); if (len) b.add(cyl(.085, .085, len, 'y', 16), look === 'hex' || look === 'zinc' ? 'spring' : 'ground', [0, -len / 2, 0]); return b.done(M); };
 const handle = (b, y) => b.add(lathe([[0, 2.3], [.24, 2.28], [.34, 2.1], [.34, 1.5], [.27, 1.3], [.33, 1], [.33, .3], [.2, .02], [0, 0]].reverse(), 'y', 32), 'rubber', [0, y, 0]).add(cyl(.345, .345, .12, 'y', 32), 'silicone', [0, y + 1.7, 0]);
 export const TOOLS = {
