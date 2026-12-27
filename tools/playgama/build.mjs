@@ -10,11 +10,12 @@ walk('js/shelf.js'); walk('js/game.js');
 for (const [f, s] of seen) put(f, f.startsWith('vendor/') ? s : (await transform(s, { minify: true, format: 'esm', target: 'es2022', legalComments: 'none' })).code);
 const page = read('index.html'), files = [...[...seen.keys()], ...[...page.matchAll(/rel="preload" as="image" href="([^"]+)"/g)].map(m => m[1])];
 put('js/main.js', (await transform(fs.readFileSync(here + 'main.js', 'utf8').replace('= FILES;', `= ${JSON.stringify(files)};`).replace('= VERSION;', `= ${JSON.stringify(JSON.parse(read('package.json')).version)};`), { minify: true, format: 'esm', target: 'es2022' })).code);
-put('index.html', page.replace(/<!--(?!\[)[\s\S]*?-->\n?/g, '').replace(/<link rel="(module)?preload"[^>]*>\n/g, '').replace(/<meta name="description"[^>]*>\n/, '').replace(/<script id="early">.*<\/script>\n/, '')
+put('index.html', page.replace(/<!--(?!\[)[\s\S]*?-->\n?/g, '').replace(/<link rel="(module)?preload"[^>]*>\n/g, '').replace(/<meta name="description"[^>]*>\n/, '').replace(/<(?:link rel="(?:canonical|icon|apple-touch-icon)"|meta (?:property="og:|name="twitter:))[^>]*>\n/g, '').replace(/<script id="early">.*<\/script>\n/, '')
   .replace('<head>\n', `<head>\n<script src="${SDK}"></script>\n`).replace('<html lang="en">', '<html lang="en" class="early">').replace('</style>', 'html.early body{visibility:hidden}</style>')
   .replaceAll('Sparescrew', name).replace('js/all-main.js', 'js/main.js'));
 fs.copyFileSync(here + 'playgama-bridge-config.json', path.join(out, 'playgama-bridge-config.json'));
 for (const d of ['css', 'fonts', 'img', 'sfx']) fs.cpSync(path.join(root, d), path.join(out, d), { recursive: true });
+for (const f of ['og.jpg', 'cover.jpg', 'icon.png']) fs.rmSync(path.join(out, 'img', f)); // картинки для ссылок на сайт
 fs.cpSync(here + 'img', path.join(out, 'img'), { recursive: true }); // те же картинки, но без чужих марок
 // лишнее для площадки: звуки и картинки, на которые никто не ссылается
 const code = [...seen.values()].join('\n') + page; for (const f of fs.readdirSync(path.join(out, 'sfx'))) if (!code.includes(`'${f.replace('.mp3', '')}'`) && !code.includes(`"${f.replace('.mp3', '')}"`)) console.log('звук нигде не назван:', f);
