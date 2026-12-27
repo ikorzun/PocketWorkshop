@@ -49,7 +49,7 @@ body[data-screen=run] #app::before{opacity:0}      /* заголовка нет 
 #sub{font-size:.882rem;line-height:1.333;color:var(--label2);font-variant-numeric:tabular-nums}
 #sub.alert{color:var(--label);font-weight:600}
 /* название игры — эмблема старого автомобиля: хромовая рамка и буквы, оранжевая эмаль; в одной строке с кнопками. На светлом фоне край рамки держит тонкая тень */
-#logo{position:absolute;left:calc(20px - var(--out));top:calc(var(--t) + 19px);width:auto;height:30px;-webkit-user-select:none;user-select:none;pointer-events:none}body:not([data-screen=title]) #logo{display:none}
+#logo{position:absolute;left:calc(20px - var(--out));top:calc(var(--t) + 19px);height:30px;-webkit-user-select:none;user-select:none;pointer-events:none}#logo img{display:block;width:auto;height:100%}html[data-theme=dark] #logo img:first-child,html:not([data-theme=dark]) #logo img:last-child{display:none}body:not([data-screen=title]) #logo{display:none}
 [data-screen=title] #head{top:calc(var(--t) + 56px);right:calc(20px - var(--out))}
 [data-screen=title] #name{font-size:2rem;line-height:1.206;letter-spacing:-.018em}
 [data-screen=title] #sub{font-size:1rem;margin-top:4px}

@@ -27,7 +27,7 @@
 <meta name="theme-color" content="#fdfdfe">
 <style>html{color-scheme:only light;background:#fdfdfe}html[data-theme=dark]{color-scheme:only dark;background:#000}</style>
 <script id="early">try{if(JSON.parse(localStorage.getItem("pocket-workshop")).dark)document.documentElement.dataset.theme="dark"}catch{}</script>
-<link rel="stylesheet" href="css/game.css?v=17">
+<link rel="stylesheet" href="css/game.css?v=18">
 <!-- всё нужное скачивается сразу, а не по цепочке импортов -->
 <link rel="modulepreload" href="vendor/three.js">
 <link rel="modulepreload" href="js/shelf.js">
@@ -151,7 +151,7 @@
   <div id="finger" aria-hidden="true"></div>
 
   <div id="ui">
-    <img id="logo" src="img/logo.webp" width="155" height="30" alt="Sparescrew" draggable="false" fetchpriority="high">
+    <div id="logo" role="img" aria-label="Sparescrew"><img src="img/logo-black.webp" width="155" height="30" alt="" draggable="false" fetchpriority="high"><img src="img/logo.webp" width="155" height="30" alt="" draggable="false"></div>
     <header id="head"><h1 id="name">One moment</h1><p id="sub" role="status">Getting the parts ready…</p></header>
     <p id="coins" class="ui glass" hidden><svg><use href="#i-coin"/></svg><span id="coinsN"></span></p>
     <div id="keys">
