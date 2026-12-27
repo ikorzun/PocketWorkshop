@@ -7,19 +7,19 @@ vec3 low=mix(vec3(.12,.13,.155),vec3(.62,.66,.71),smoothstep(-.02,-.30,e));low=m
 c=mix(c,vec3(1.),.8*smoothstep(.09,.0,abs(a-.62)-.05)*smoothstep(-.7,-.1,e));c=mix(c,vec3(.16,.17,.20),.45*smoothstep(.12,.0,abs(a+.92)-.07));return c;}`;
 /* размеры знака: рамка RIM, винт радиусом RS, везде один отступ GAP — буквы · винт · рамка и буквы · рамка сверху и снизу */
 const RIM = 14, RS = 9, GAP = 14.2, EDGE = 201.6, HH = 50, HX = EDGE + GAP + RS, HW = HX + RS + GAP + RIM;
-export const ink = { value: 0 }, hot = { value: 0 };       // ink 1 — пластина чёрная (для картинок с оранжевым фоном); hot 1 — буквы под оранжевой краской
+export const ink = { value: 0 };       // 1 — пластина чёрная: для картинок с оранжевым фоном
 export const sun = { value: -400 };      // где сейчас бегущий блик, единицы знака
-const shader = (u, f) => new T.ShaderMaterial({ transparent: true, uniforms: { sun, ink, hot, ...u }, vertexShader: VS, fragmentShader: f });
+const shader = (u, f) => new T.ShaderMaterial({ transparent: true, uniforms: { sun, ink, ...u }, vertexShader: VS, fragmentShader: f });
 /* буквы как на шильдике старой машины: плоское полированное лицо с одним отражением на всё слово, тонкая светлая кромка, глубокие тёмные стенки с отсветом краски.
    Отражение едет по слову, когда эмблема поворачивается */
 const DEEP = 4.4, SX = -.17, SY = .38;      // высота букв и наклон стенок: лицо сдвинуто вверх и влево, видны низ и правый бок
-export const chrome = () => shader({}, `uniform float sun,ink,hot;varying vec3 n,p,q;
+export const chrome = () => shader({}, `uniform float sun,ink;varying vec3 n,p,q;
 float hill(float k,float a,float w){return exp(-pow((k-a)/w,2.));}
 void main(){vec3 N=normalize(n);float k=q.x+q.y*.9+N.x*760.,h=q.y/22.;
 float t=.845+.085*h-.085*hill(k,-104.,40.)+.13*hill(k,-34.,30.)-.10*hill(k,96.,44.)+.13*hill(k,160.,22.)+.09*hill(k,-190.,34.);t=clamp(t,.42,1.);
-vec3 c=mix(mix(vec3(.40,.445,.51),vec3(1.,1.,1.),smoothstep(.42,1.,t)),mix(vec3(.80,.215,.0),vec3(1.,.43,.06),smoothstep(.42,1.,t)),hot);
-if(q.z>${(DEEP - 1).toFixed(2)}&&N.z<.93){float u=N.y-.45*N.x;c=mix(mix(vec3(.80,.83,.87),vec3(1.),smoothstep(-.4,.4,u)),mix(vec3(.72,.20,.02),vec3(1.,.66,.38),smoothstep(-.4,.4,u)),hot);}
-else if(q.z<=${(DEEP - .9).toFixed(2)}){float z=clamp(q.z/${(DEEP - .9).toFixed(2)},0.,1.),m=.5+.5*sin(k*.045);c=mix(mix(vec3(.74,.22,.03),vec3(.36,.18,.13),smoothstep(.0,.5,z)),vec3(.20,.21,.24),ink);c=mix(c,mix(vec3(.46,.49,.54),vec3(.52,.15,.02),hot),smoothstep(.55,1.,z)*(.5+.3*m));}
+vec3 c=mix(vec3(.40,.445,.51),vec3(1.,1.,1.),smoothstep(.42,1.,t));
+if(q.z>${(DEEP - 1).toFixed(2)}&&N.z<.93){float u=N.y-.45*N.x;c=mix(vec3(.80,.83,.87),vec3(1.),smoothstep(-.4,.4,u));}
+else if(q.z<=${(DEEP - .9).toFixed(2)}){float z=clamp(q.z/${(DEEP - .9).toFixed(2)},0.,1.),m=.5+.5*sin(k*.045);c=mix(mix(vec3(.74,.22,.03),vec3(.36,.18,.13),smoothstep(.0,.5,z)),vec3(.20,.21,.24),ink);c=mix(c,vec3(.46,.49,.54),smoothstep(.55,1.,z)*(.5+.3*m));}
 c+=.7*hill(q.x-q.y*.55,sun,9.)*(.4+.6*c);gl_FragColor=vec4(min(c,vec3(1.)),1.);}`);
 export const bezel = () => shader({}, `uniform float sun,ink;varying vec3 n,p,q;
 void main(){vec3 N=normalize(n),V=normalize(-p),R=reflect(-V,N);float C=${(HW - HH).toFixed(1)};vec2 o=normalize(q.xy-vec2(clamp(q.x,-C,C),0.));float s=-dot(N.xy,o),e=R.y,up=o.y;
@@ -57,8 +57,8 @@ export function emblem(U = .5, { rim = RIM, high = 3.4 } = {}) {
   out.frame = add(bead(rim, high), rm, 0, 0, 0);
   for (const l of L) { const cx = l.x, xx = cx - 243.5, s = new T.Shape(l.o.map(([x, y]) => new V2(x - cx, y + 50))); for (const h of l.h) s.holes.push(new T.Path(h.map(([x, y]) => new V2(x - cx, y + 50)))); const e = new T.ExtrudeGeometry(s, { depth: DEEP - .8, bevelEnabled: true, bevelThickness: .8, bevelSize: .8, bevelOffset: -.5, bevelSegments: 1, curveSegments: 8 }); { const P = e.attributes.position; for (let i = 0; i < P.count; i++) { const z = P.getZ(i) - DEEP / 2; P.setX(i, P.getX(i) + SX * z); P.setY(i, P.getY(i) + SY * z); } } const o = add(smooth(e, 26, xx), cm, xx, 0, 0); out.letters.push(o); const q = shade(c => { c.fillStyle = '#000'; for (let i = 0; i < 3; i++) { c.save(); c.translate(-SX * DEEP / 2 + i * .4, -SY * DEEP / 2 - i * .7); c.beginPath(); trace(c, l.o, cx); for (const h of l.h) trace(c, h, cx); c.fill('evenodd'); c.restore(); } }, 78, 78, 1.15, .40); q.position.set(xx, 0, .18); q.userData.of = o; g.add(q); out.shades.push(q); }
   { const q = shade(c => { c.fillStyle = '#000'; c.beginPath(); c.rect(-300, -80, 600, 160); const r = HH - rim + 1; c.roundRect(-(HW - rim + 1), -r - 2.6, 2 * (HW - rim + 1), 2 * r, r); c.fill('evenodd'); }, 540, 112, 1.8, .24); q.position.z = .14; q.userData.of = out.frame; const mask = pill(rim * .5); const e = new T.ShapeGeometry ? new T.ShapeGeometry(mask, 48) : null; if (e) { const P = e.attributes.position, uv = new Float32Array(P.count * 2); for (let i = 0; i < P.count; i++) uv.set([(P.getX(i) + 270) / 540, (P.getY(i) + 56) / 112], i * 2); e.setAttribute('uv', new T.BufferAttribute(uv, 2)); q.geometry = e; } g.add(q); out.shades.push(q); }
-  out.screws = [-HX, HX].map((x, i) => { const o = new T.Group(), b = new Build(1), m = i ? 'brass' : 'zinc', th = [[0, 0]]; for (let j = 0; j < 9; j++) { const y = 1.5 + j * 2.4; th.push([2.6, y], [3.9, y + 1.1], [2.6, y + 2.1]); } th.push([3, 24], [0, 24]); b.add(lathe(th, 'z', 22), m, [0, 0, -23.5]); o.add(b.done(VR.tools.M));
-    const prof = [[0, 0], [RS - .25, 0], [RS, .3], [RS, .9]]; for (let a = 8; a <= 90; a += 6) prof.push([RS * Math.cos(a * Math.PI / 180) ** .82, .9 + 3.9 * Math.sin(a * Math.PI / 180) ** 1.1]); prof[prof.length - 1][0] = 0; o.add(new T.Mesh(smooth(lathe(prof, 'z', 72), 50), head(i ? [1.04, .80, .40] : [.97, .98, 1])));
+  out.screws = [-HX, HX].map((x, i) => { const o = new T.Group(), b = new Build(1), m = 'zinc', th = [[0, 0]]; for (let j = 0; j < 9; j++) { const y = 1.5 + j * 2.4; th.push([2.6, y], [3.9, y + 1.1], [2.6, y + 2.1]); } th.push([3, 24], [0, 24]); b.add(lathe(th, 'z', 22), m, [0, 0, -23.5]); o.add(b.done(VR.tools.M));
+    const prof = [[0, 0], [RS - .25, 0], [RS, .3], [RS, .9]]; for (let a = 8; a <= 90; a += 6) prof.push([RS * Math.cos(a * Math.PI / 180) ** .82, .9 + 3.9 * Math.sin(a * Math.PI / 180) ** 1.1]); prof[prof.length - 1][0] = 0; o.add(new T.Mesh(smooth(lathe(prof, 'z', 72), 50), head([.97, .98, 1])));
     o.position.set(x, 0, .1); o.userData.home = o.position.clone(); o.userData.tilt = i ? .35 : .9; o.rotation.z = o.userData.tilt; g.add(o); const q = shade(c => { c.fillStyle = '#000'; c.beginPath(); c.arc(0, 0, RS + .3, 0, 7); c.fill(); }, 40, 40, 1.2, .45); q.position.set(x + .5, -1.5, .16); q.userData.of = o; g.add(q); out.shades.push(q); return o; });
   /* тень появляется, когда деталь подлетает к пластине */
   out.light = () => { for (const q of out.shades) { const o = q.userData.of, d = o.position.distanceTo(o.userData.home) + 12 * (Math.abs(o.rotation.x) + Math.abs(o.rotation.y)) * (o.isGroup ? 0 : 1); q.visible = o.visible && d < 26; q.material.uniforms.a.value = q.userData.a * Math.max(0, 1 - d / 26); } }; return out;
